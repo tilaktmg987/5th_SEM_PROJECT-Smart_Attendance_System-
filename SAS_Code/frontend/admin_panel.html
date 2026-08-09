@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>AttendX | Admin Console</title>
+    <link rel="stylesheet" href="tailwind.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+    <!-- Top Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white border-b border-outline-variant">
+        <nav class="flex justify-between items-center px-6 md:px-margin-desktop py-4 w-full max-w-container-max-width mx-auto">
+            <div class="flex items-center gap-12">
+                <span class="text-xl font-bold text-primary tracking-tight">AttendX</span>
+                <span class="text-xs uppercase tracking-widest font-bold text-secondary border border-outline-variant px-2.5 py-1 bg-surface-container-low rounded">Admin Console</span>
+            </div>
+            <button onclick="logoutAdmin(event)" class="text-sm uppercase tracking-wider font-medium text-red-600 hover:text-red-700 transition-colors cursor-pointer">Sign Out</button>
+        </nav>
+    </header>
+
+    <main class="pt-24 pb-12 px-6 md:px-margin-desktop max-w-container-max-width mx-auto w-full flex-grow flex flex-col">
+        <div class="bg-white border border-outline-variant p-6 md:p-10 rounded shadow-sm w-full flex-grow flex flex-col">
+            <div class="flex flex-wrap gap-4 border-b border-outline-variant pb-6 mb-8">
+                <button type="button" id="tab-btn-overview" onclick="switchAdminTab('overview')" class="text-xs font-bold uppercase tracking-wider text-primary border-b-2 border-primary pb-2">Overview</button>
+                <button type="button" id="tab-btn-students" onclick="switchAdminTab('students')" class="text-xs font-bold uppercase tracking-wider text-secondary hover:text-primary pb-2">Students</button>
+                <button type="button" id="tab-btn-teachers" onclick="switchAdminTab('teachers')" class="text-xs font-bold uppercase tracking-wider text-secondary hover:text-primary pb-2">Teachers</button>
+            </div>
+
+            <div id="tab-overview">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 border-b border-outline-variant pb-8 mb-8">
+                    <div>
+                        <h1 class="text-2xl font-bold text-primary tracking-tight">Global Overview</h1>
+                        <p class="text-xs text-secondary mt-1">Real-time stats across all enrolled departments and teachers.</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full lg:w-auto">
+                        <div class="border border-outline-variant p-4 text-center bg-surface-container-low rounded min-w-[120px]">
+                            <div class="text-xl font-extrabold text-primary" id="stat-avg">—</div>
+                            <span class="text-[9px] font-bold text-secondary uppercase tracking-wider mt-1 block">Avg. Attendance</span>
+                        </div>
+                        <div class="border border-outline-variant p-4 text-center bg-surface-container-low rounded min-w-[120px]">
+                            <div class="text-xl font-extrabold text-primary" id="stat-active">0</div>
+                            <span class="text-[9px] font-bold text-secondary uppercase tracking-wider mt-1 block">Active Sessions</span>
+                        </div>
+                        <div class="border border-outline-variant p-4 text-center bg-surface-container-low rounded min-w-[120px]">
+                            <div class="text-xl font-extrabold text-primary" id="stat-students">0</div>
+                            <span class="text-[9px] font-bold text-secondary uppercase tracking-wider mt-1 block">Total Students</span>
+                        </div>
+                        <div class="border border-outline-variant p-4 text-center bg-surface-container-low rounded min-w-[120px]">
+                            <div class="text-xl font-extrabold text-primary" id="stat-teachers">0</div>
+                            <span class="text-[9px] font-bold text-secondary uppercase tracking-wider mt-1 block">Teachers</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-sm text-secondary">Use the <strong>Students</strong> and <strong>Teachers</strong> tabs to add, edit, delete, and search user accounts with profile photos.</p>
+            </div>
+
+            <div id="tab-students" class="hidden flex flex-col flex-grow">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <h2 class="text-xl font-bold text-primary">Student Management</h2>
+                    <button type="button" onclick="openUserModal('student')" class="bg-primary text-on-primary px-4 py-2 text-xs font-bold uppercase tracking-wider hover:opacity-90">+ Add Student</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6 items-end bg-surface-container-low p-4 rounded border border-outline-variant">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold uppercase tracking-wider text-secondary">Search</label>
+                        <input type="text" id="filter-search" placeholder="Name, username, email..." oninput="debounceLoadStudents()" class="w-full bg-white border border-outline-variant px-3 py-2 text-sm rounded outline-none focus:border-primary focus:ring-0">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold uppercase tracking-wider text-secondary">Faculty</label>
+                        <select id="filter-faculty" onchange="loadStudents()" class="w-full bg-white border border-outline-variant px-3 py-2 text-sm rounded outline-none focus:border-primary focus:ring-0">
+                            <option value="">All Faculties</option>
+                            <option value="cs">Science & Technology</option>
+                            <option value="bus">Business</option>
+                            <option value="arts">Arts & Humanities</option>
+                            <option value="med">Medicine</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold uppercase tracking-wider text-secondary">Program</label>
+                        <input type="text" id="filter-program" placeholder="e.g. bsc_computer_science" oninput="debounceLoadStudents()" class="w-full bg-white border border-outline-variant px-3 py-2 text-sm rounded outline-none focus:border-primary focus:ring-0">
+                    </div>
+                    <div>
+                        <button type="button" class="w-full h-[38px] bg-primary text-on-primary text-xs font-bold uppercase tracking-wider rounded hover:opacity-90 flex items-center justify-center gap-1" onclick="exportCsv()">
+                            <span class="material-symbols-outlined text-sm">download</span> Export CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto border border-outline-variant rounded flex-grow">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-surface-container-low border-b border-outline-variant">
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Photo</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">ID</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Full Name</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Username</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Email</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Class</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Attendance</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-data" class="divide-y divide-outline-variant"></tbody>
+                    </table>
+                </div>
+                <span id="record-count" class="text-xs text-secondary font-semibold mt-4">0 student record(s)</span>
+            </div>
+
+            <div id="tab-teachers" class="hidden flex flex-col flex-grow">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <h2 class="text-xl font-bold text-primary">Teacher Management</h2>
+                    <button type="button" onclick="openUserModal('teacher')" class="bg-primary text-on-primary px-4 py-2 text-xs font-bold uppercase tracking-wider hover:opacity-90">+ Add Teacher</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 items-end bg-surface-container-low p-4 rounded border border-outline-variant">
+                    <div class="space-y-1 sm:col-span-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-secondary">Search</label>
+                        <input type="text" id="teacher-filter-search" placeholder="Name, username, email..." oninput="debounceLoadTeachers()" class="w-full bg-white border border-outline-variant px-3 py-2 text-sm rounded outline-none focus:border-primary focus:ring-0">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold uppercase tracking-wider text-secondary">Faculty</label>
+                        <select id="teacher-filter-faculty" onchange="loadTeachers()" class="w-full bg-white border border-outline-variant px-3 py-2 text-sm rounded outline-none focus:border-primary focus:ring-0">
+                            <option value="">All Faculties</option>
+                            <option value="cs">Science & Technology</option>
+                            <option value="bus">Business</option>
+                            <option value="arts">Arts & Humanities</option>
+                            <option value="med">Medicine</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto border border-outline-variant rounded flex-grow">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-surface-container-low border-b border-outline-variant">
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Photo</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">ID</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Full Name</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Username</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Email</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Faculty</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Phone</th>
+                                <th class="px-4 py-3 font-bold uppercase tracking-wider text-secondary text-xs">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-data" class="divide-y divide-outline-variant"></tbody>
+                    </table>
+                </div>
+                <span id="teacher-record-count" class="text-xs text-secondary font-semibold mt-4">0 teacher record(s)</span>
+            </div>
+        </div>
+    </main>
+
+    <div id="user-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-white border border-outline-variant w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 rounded shadow-lg">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold text-primary" id="user-modal-title">Add User</h3>
+                <button type="button" onclick="closeUserModal()" class="text-secondary hover:text-primary text-2xl leading-none">&times;</button>
+            </div>
+            <form id="user-form" onsubmit="saveUser(event)" class="space-y-4">
+                <input type="hidden" id="uf-user-id" value="">
+                <input type="hidden" id="uf-role" value="student">
+                <div class="flex items-center gap-4">
+                    <div id="uf-photo-preview" class="w-16 h-16 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden shrink-0" style="border-radius: 50%; width: 64px; height: 64px;">
+                        <span class="material-symbols-outlined text-secondary">person</span>
+                    </div>
+                    <div class="flex-grow space-y-2">
+                        <input type="file" id="uf-photo" accept="image/jpeg,image/png,image/webp" class="w-full text-xs">
+                        <label class="flex items-center gap-2 text-xs text-secondary cursor-pointer" id="uf-remove-wrap" style="display:none;">
+                            <input type="checkbox" id="uf-remove-photo" value="1"> Remove current photo
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Full Name</label><input type="text" id="uf-fullname" required class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></div>
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Username</label><input type="text" id="uf-username" required class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></div>
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Email</label><input type="email" id="uf-email" required class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></div>
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Phone</label><input type="tel" id="uf-phone" required class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></div>
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Date of Birth</label><input type="date" id="uf-dob" required class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></div>
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Gender</label>
+                        <select id="uf-gender" required class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary">
+                            <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Faculty</label>
+                        <select id="uf-faculty" required onchange="updateAdminPrograms()" class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary">
+                            <option value="cs">Science & Technology</option><option value="bus">Business</option><option value="arts">Arts & Humanities</option><option value="med">Medicine</option>
+                        </select>
+                    </div>
+                    <div id="uf-student-fields" class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Program</label><select id="uf-program" class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></select></div>
+                        <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Semester</label>
+                            <select id="uf-semester" class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary">
+                                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+                            </select>
+                        </div>
+                        <div><label class="text-xs font-bold uppercase text-secondary block mb-1">Section</label>
+                            <select id="uf-section" class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary">
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2"><label class="text-xs font-bold uppercase text-secondary block mb-1">Password <span id="uf-pw-hint" class="font-normal normal-case">(required)</span></label><input type="password" id="uf-password" class="w-full border border-outline-variant px-3 py-2 text-sm outline-none focus:border-primary"></div>
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <button type="submit" class="flex-1 bg-primary text-on-primary py-3 text-xs font-bold uppercase tracking-wider hover:opacity-90">Save</button>
+                    <button type="button" onclick="closeUserModal()" class="px-6 border border-outline-variant text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete confirmation popup -->
+    <div id="delete-confirm-modal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title">
+        <div class="bg-white border border-outline-variant w-full max-w-md rounded shadow-lg p-6 md:p-8" onclick="event.stopPropagation()">
+            <div class="flex items-start gap-4 mb-4">
+                <div class="w-12 h-12 rounded-full bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-red-600 text-2xl">delete_forever</span>
+                </div>
+                <div>
+                    <h3 id="delete-confirm-title" class="text-lg font-bold text-primary">Delete user?</h3>
+                    <p class="text-sm text-secondary mt-1">You are about to permanently remove:</p>
+                    <p class="text-base font-bold text-primary mt-2" id="delete-confirm-name"></p>
+                </div>
+            </div>
+            <p class="text-xs text-secondary bg-surface-container-low border border-outline-variant rounded px-3 py-2">
+                This will delete the account and related data. <strong class="text-red-600">This cannot be undone.</strong>
+            </p>
+            <div class="flex flex-col-reverse sm:flex-row gap-3 mt-6">
+                <button type="button" id="delete-confirm-cancel" class="flex-1 px-4 py-3 border border-outline-variant text-xs font-bold uppercase tracking-wider hover:bg-surface-container-low rounded">
+                    Cancel
+                </button>
+                <button type="button" id="delete-confirm-submit" class="flex-1 px-4 py-3 bg-red-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-red-700 rounded">
+                    Yes, delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="py-6 border-t border-outline-variant bg-white text-center mt-12">
+        <p class="text-xs text-secondary">&copy; 2026 AttendX. All rights reserved.</p>
+    </footer>
+
+    <div id="admin-toast" class="fixed bottom-6 right-6 z-[200] hidden max-w-sm px-4 py-3 rounded border shadow-lg text-sm font-medium"></div>
+
+    <script>
+        let searchDebounce = null;
+        let teacherSearchDebounce = null;
+        let currentAdminTab = 'overview';
+        let pendingDelete = null;
+
+        const programsByFaculty = {
+            cs: ["BSc. Computer Science", "BSc. Information Technology", "Bachelor in Information Technology (BIT)", "BSc. Software Engineering", "Bachelor of Computer Application (BCA)", "BSc. Data Science"],
+            bus: ["BBA (Bachelor of Business Administration)", "BSc. Finance", "Bachelor of Commerce", "MBA", "BSc. Accounting"],
+            arts: ["BA. English", "BA. Psychology", "BA. Sociology", "BA. History", "BA. Political Science"],
+            med: ["MBBS", "BDS (Dentistry)", "BSc. Nursing", "Bachelor of Pharmacy", "BSc. Public Health"]
+        };
+
+        window.onload = function () {
+            checkAdminAuth();
+            document.getElementById('student-data')?.addEventListener('click', onStudentTableClick);
+            document.getElementById('teacher-data')?.addEventListener('click', onTeacherTableClick);
+
+            const deleteModal = document.getElementById('delete-confirm-modal');
+            document.getElementById('delete-confirm-cancel')?.addEventListener('click', closeDeleteConfirmModal);
+            document.getElementById('delete-confirm-submit')?.addEventListener('click', executeDeleteUser);
+            deleteModal?.addEventListener('click', (e) => {
+                if (e.target === deleteModal) closeDeleteConfirmModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && deleteModal && !deleteModal.classList.contains('hidden')) {
+                    closeDeleteConfirmModal();
+                }
+            });
+        };
+
+        function showAdminToast(message, type) {
+            const el = document.getElementById('admin-toast');
+            if (!el) return;
+            const ok = type === 'success';
+            el.textContent = message;
+            el.className = 'fixed bottom-6 right-6 z-[200] max-w-sm px-4 py-3 rounded border shadow-lg text-sm font-medium ' +
+                (ok ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800');
+            el.classList.remove('hidden');
+            clearTimeout(showAdminToast._t);
+            showAdminToast._t = setTimeout(() => el.classList.add('hidden'), 4000);
+        }
+
+        async function adminApi(action, options) {
+            const opts = options || {};
+            const method = opts.method || (opts.body ? 'POST' : 'GET');
+            const url = '../backend/admin_api.php?action=' + encodeURIComponent(action);
+            const res = await fetch(url, {
+                method,
+                credentials: 'same-origin',
+                body: opts.body || null
+            });
+            const text = await res.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                throw new Error(text.trim().slice(0, 120) || 'Invalid response from server');
+            }
+            return data;
+        }
+
+        function onStudentTableClick(e) {
+            const editBtn = e.target.closest('[data-action="edit-user"]');
+            const delBtn = e.target.closest('[data-action="delete-user"]');
+            if (editBtn) editUser('student', parseInt(editBtn.dataset.id, 10));
+            if (delBtn) deleteUser('student', parseInt(delBtn.dataset.id, 10), delBtn.dataset.name || 'this student');
+        }
+
+        function onTeacherTableClick(e) {
+            const editBtn = e.target.closest('[data-action="edit-user"]');
+            const delBtn = e.target.closest('[data-action="delete-user"]');
+            if (editBtn) editUser('teacher', parseInt(editBtn.dataset.id, 10));
+            if (delBtn) deleteUser('teacher', parseInt(delBtn.dataset.id, 10), delBtn.dataset.name || 'this teacher');
+        }
+
+        function redirectToRolePanel(role) {
+            if (role === 'admin') window.location.href = 'admin_panel.html';
+            else if (role === 'teacher') window.location.href = 'teacher_panel.html';
+            else if (role === 'student') window.location.href = 'student_panel.html';
+            else window.location.href = 'login.html';
+        }
+
+        function checkAdminAuth() {
+            fetch('../backend/get_profile.php', { credentials: 'same-origin' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'error' || !data.profile) {
+                        window.location.href = 'login.html';
+                        return;
+                    }
+                    if (data.profile.role !== 'admin') {
+                        redirectToRolePanel(data.profile.role);
+                        return;
+                    }
+                    loadOverview();
+                    switchAdminTab('students');
+                })
+                .catch(() => { window.location.href = 'login.html'; });
+        }
+
+        function switchAdminTab(tab) {
+            currentAdminTab = tab;
+            ['overview', 'students', 'teachers'].forEach(t => {
+                const panel = document.getElementById('tab-' + t);
+                const btn = document.getElementById('tab-btn-' + t);
+                if (panel) panel.classList.toggle('hidden', t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'text-xs font-bold uppercase tracking-wider text-primary border-b-2 border-primary pb-2'
+                        : 'text-xs font-bold uppercase tracking-wider text-secondary hover:text-primary pb-2';
+                }
+            });
+            if (tab === 'students') loadStudents();
+            if (tab === 'teachers') loadTeachers();
+            if (tab === 'overview') loadOverview();
+        }
+
+        function loadOverview() {
+            fetch('../backend/admin_api.php?action=get_overview', { credentials: 'same-origin' })
+                .then(res => res.text())
+                .then(text => {
+                    let data;
+                    try { data = JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+                    if (data.status === 'success') {
+                        document.getElementById('stat-avg').innerText = data.average_attendance;
+                        document.getElementById('stat-active').innerText = data.active_sessions;
+                        document.getElementById('stat-students').innerText = data.total_students;
+                        document.getElementById('stat-teachers').innerText = data.total_teachers;
+                    } else {
+                        const msg = data.message || '';
+                        if (msg.includes('Unauthorized') || msg.includes('session required') || msg.includes('Not authenticated')) {
+                            window.location.href = 'login.html';
+                        } else {
+                            showAdminToast(msg || 'Could not load overview.', 'error');
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('Admin overview error:', err);
+                    showAdminToast(err.message || 'Connection error.', 'error');
+                });
+        }
+
+        function debounceLoadStudents() {
+            clearTimeout(searchDebounce);
+            searchDebounce = setTimeout(loadStudents, 350);
+        }
+
+        function debounceLoadTeachers() {
+            clearTimeout(teacherSearchDebounce);
+            teacherSearchDebounce = setTimeout(loadTeachers, 350);
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str == null ? '' : String(str);
+            return d.innerHTML;
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/`/g, '&#96;');
+        }
+
+        function photoCell(row) {
+            const url = row.profile_photo_url ? '../backend/' + row.profile_photo_url : null;
+            if (url) {
+                return `<img src="${url}" alt="" class="w-9 h-9 rounded-full object-cover border border-outline-variant" style="border-radius: 50%; width: 36px; height: 36px;">`;
+            }
+            return `<div class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center" style="border-radius: 50%; width: 36px; height: 36px;"><span class="material-symbols-outlined text-secondary text-sm">person</span></div>`;
+        }
+
+        function actionButtonsHtml(row) {
+            return `
+                <button type="button" data-action="edit-user" data-id="${row.id}" class="text-xs font-bold text-primary hover:underline mr-3">Edit</button>
+                <button type="button" data-action="delete-user" data-id="${row.id}" data-name="${escapeAttr(row.full_name)}" class="text-xs font-bold text-red-600 hover:underline">Delete</button>
+            `;
+        }
+
+        function loadStudents() {
+            const faculty = document.getElementById('filter-faculty').value;
+            const program = document.getElementById('filter-program').value.trim();
+            const search = document.getElementById('filter-search').value.trim();
+            const params = new URLSearchParams({ action: 'get_students' });
+            if (faculty) params.set('faculty', faculty);
+            if (program) params.set('program', program);
+            if (search) params.set('search', search);
+
+            const tbody = document.getElementById('student-data');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-secondary italic">Loading...</td></tr>';
+
+            fetch(`../backend/admin_api.php?${params.toString()}`, { credentials: 'same-origin' })
+                .then(res => res.text())
+                .then(text => {
+                    let data;
+                    try { data = JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+                    if (data.status !== 'success') {
+                        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-red-600 py-12">${escapeHtml(data.message)}</td></tr>`;
+                        return;
+                    }
+                    document.getElementById('record-count').innerText = `${data.data.length} student record(s)`;
+                    if (!data.data.length) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-secondary py-12 italic">No students found.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = '';
+                    data.data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        tr.className = 'hover:bg-surface-container-low border-b border-outline-variant';
+                        tr.innerHTML = `
+                            <td class="px-4 py-3">${photoCell(row)}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-secondary">${row.id}</td>
+                            <td class="px-4 py-3 font-bold text-primary">${escapeHtml(row.full_name)}</td>
+                            <td class="px-4 py-3 text-secondary">${escapeHtml(row.username)}</td>
+                            <td class="px-4 py-3 text-secondary text-xs">${escapeHtml(row.email)}</td>
+                            <td class="px-4 py-3 text-secondary text-xs">Sem ${row.semester}, Sec ${row.section}<br><span class="text-[10px]">${escapeHtml(row.program || '')}</span></td>
+                            <td class="px-4 py-3 font-bold text-primary">${row.attendance_pct}%</td>
+                            <td class="px-4 py-3 whitespace-nowrap">${actionButtonsHtml(row)}</td>`;
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => {
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-red-600 py-12">${escapeHtml(err.message || 'Connection error.')}</td></tr>`;
+                });
+        }
+
+        function loadTeachers() {
+            const faculty = document.getElementById('teacher-filter-faculty').value;
+            const search = document.getElementById('teacher-filter-search').value.trim();
+            const params = new URLSearchParams({ action: 'get_teachers' });
+            if (faculty) params.set('faculty', faculty);
+            if (search) params.set('search', search);
+
+            const tbody = document.getElementById('teacher-data');
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-secondary italic">Loading...</td></tr>';
+
+            fetch(`../backend/admin_api.php?${params.toString()}`, { credentials: 'same-origin' })
+                .then(res => res.text())
+                .then(text => {
+                    let data;
+                    try { data = JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+                    if (data.status !== 'success') {
+                        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-red-600 py-12">${escapeHtml(data.message)}</td></tr>`;
+                        return;
+                    }
+                    document.getElementById('teacher-record-count').innerText = `${data.data.length} teacher record(s)`;
+                    if (!data.data.length) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-secondary py-12 italic">No teachers found.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = '';
+                    data.data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        tr.className = 'hover:bg-surface-container-low border-b border-outline-variant';
+                        tr.innerHTML = `
+                            <td class="px-4 py-3">${photoCell(row)}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-secondary">${row.id}</td>
+                            <td class="px-4 py-3 font-bold text-primary">${escapeHtml(row.full_name)}</td>
+                            <td class="px-4 py-3 text-secondary">${escapeHtml(row.username)}</td>
+                            <td class="px-4 py-3 text-secondary text-xs">${escapeHtml(row.email)}</td>
+                            <td class="px-4 py-3 text-secondary text-xs uppercase">${escapeHtml(row.faculty)}</td>
+                            <td class="px-4 py-3 text-secondary text-xs">${escapeHtml(row.phone)}</td>
+                            <td class="px-4 py-3 whitespace-nowrap">${actionButtonsHtml(row)}</td>`;
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => {
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-red-600 py-12">${escapeHtml(err.message || 'Connection error.')}</td></tr>`;
+                });
+        }
+
+        function programToSlug(name) {
+            return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        }
+
+        function updateAdminPrograms(selected) {
+            const faculty = document.getElementById('uf-faculty').value;
+            const sel = document.getElementById('uf-program');
+            sel.innerHTML = '';
+            (programsByFaculty[faculty] || []).forEach(p => {
+                const o = document.createElement('option');
+                o.value = programToSlug(p);
+                o.textContent = p;
+                sel.appendChild(o);
+            });
+            if (selected) {
+                if (!Array.from(sel.options).some(o => o.value === selected)) {
+                    const extra = document.createElement('option');
+                    extra.value = selected;
+                    extra.textContent = selected.replace(/_/g, ' ');
+                    sel.appendChild(extra);
+                }
+                sel.value = selected;
+            }
+        }
+
+        function openUserModal(role) {
+            document.getElementById('uf-role').value = role;
+            document.getElementById('uf-user-id').value = '';
+            document.getElementById('user-modal-title').textContent = role === 'student' ? 'Add Student' : 'Add Teacher';
+            document.getElementById('user-form').reset();
+            document.getElementById('uf-role').value = role;
+            document.getElementById('uf-password').required = true;
+            document.getElementById('uf-pw-hint').textContent = '(required)';
+            document.getElementById('uf-student-fields').style.display = role === 'student' ? 'grid' : 'none';
+            document.getElementById('uf-remove-wrap').style.display = 'none';
+            document.getElementById('uf-photo-preview').innerHTML = '<span class="material-symbols-outlined text-secondary">person</span>';
+            updateAdminPrograms();
+            document.getElementById('user-modal').classList.remove('hidden');
+            document.getElementById('user-modal').classList.add('flex');
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').classList.add('hidden');
+            document.getElementById('user-modal').classList.remove('flex');
+        }
+
+        function editUser(role, id) {
+            if (!id || id <= 0) {
+                showAdminToast('Invalid user id.', 'error');
+                return;
+            }
+            fetch(`../backend/admin_api.php?action=get_user&id=${id}&role=${encodeURIComponent(role)}`, { credentials: 'same-origin' })
+                .then(res => res.text())
+                .then(text => {
+                    let data;
+                    try { data = JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+                    return data;
+                })
+                .then(data => {
+                    if (data.status !== 'success') {
+                        showAdminToast(data.message || 'Could not load user.', 'error');
+                        return;
+                    }
+                    const u = data.data;
+                    document.getElementById('uf-user-id').value = u.id;
+                    document.getElementById('uf-role').value = role;
+                    document.getElementById('user-modal-title').textContent = 'Edit ' + (role === 'student' ? 'Student' : 'Teacher');
+                    document.getElementById('uf-fullname').value = u.full_name;
+                    document.getElementById('uf-username').value = u.username;
+                    document.getElementById('uf-email').value = u.email;
+                    document.getElementById('uf-phone').value = u.phone || '';
+                    document.getElementById('uf-dob').value = u.dob || '';
+                    document.getElementById('uf-gender').value = u.gender || 'male';
+                    document.getElementById('uf-faculty').value = u.faculty || 'cs';
+                    document.getElementById('uf-password').value = '';
+                    document.getElementById('uf-password').required = false;
+                    document.getElementById('uf-pw-hint').textContent = '(leave blank to keep current)';
+                    document.getElementById('uf-student-fields').style.display = role === 'student' ? 'grid' : 'none';
+                    updateAdminPrograms(u.program);
+                    if (role === 'student') {
+                        document.getElementById('uf-semester').value = u.semester || '1';
+                        document.getElementById('uf-section').value = u.section || 'A';
+                    }
+                    const preview = document.getElementById('uf-photo-preview');
+                    if (u.profile_photo_url) {
+                        preview.innerHTML = `<img src="../backend/${u.profile_photo_url}" class="w-full h-full object-cover" alt="">`;
+                        document.getElementById('uf-remove-wrap').style.display = 'block';
+                    } else {
+                        preview.innerHTML = '<span class="material-symbols-outlined text-secondary">person</span>';
+                        document.getElementById('uf-remove-wrap').style.display = 'none';
+                    }
+                    document.getElementById('uf-remove-photo').checked = false;
+                    document.getElementById('user-modal').classList.remove('hidden');
+                    document.getElementById('user-modal').classList.add('flex');
+                })
+                .catch(err => showAdminToast(err.message || 'Failed to load user.', 'error'));
+        }
+
+        function saveUser(e) {
+            e.preventDefault();
+            const role = document.getElementById('uf-role').value;
+            const userId = document.getElementById('uf-user-id').value;
+            const fd = new FormData();
+            fd.append('role', role);
+            fd.append('fullname', document.getElementById('uf-fullname').value.trim());
+            fd.append('username', document.getElementById('uf-username').value.trim());
+            fd.append('email', document.getElementById('uf-email').value.trim());
+            fd.append('phone', document.getElementById('uf-phone').value.trim());
+            fd.append('dob', document.getElementById('uf-dob').value);
+            fd.append('gender', document.getElementById('uf-gender').value);
+            fd.append('faculty', document.getElementById('uf-faculty').value);
+            const pw = document.getElementById('uf-password').value;
+            if (pw) fd.append('password', pw);
+            if (role === 'student') {
+                fd.append('program', document.getElementById('uf-program').value);
+                fd.append('semester', document.getElementById('uf-semester').value);
+                fd.append('section', document.getElementById('uf-section').value);
+            }
+            const photo = document.getElementById('uf-photo').files[0];
+            if (photo) fd.append('profile_photo', photo);
+            if (document.getElementById('uf-remove-photo').checked) fd.append('remove_photo', '1');
+
+            const action = userId ? 'update_user' : 'create_user';
+            if (userId) {
+                fd.append('user_id', userId);
+            }
+            if (!userId && !pw) {
+                showAdminToast('Password is required for new users.', 'error');
+                return;
+            }
+
+            fetch(`../backend/admin_api.php?action=${encodeURIComponent(action)}`, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(res => res.text())
+                .then(text => {
+                    let data;
+                    try { data = JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+                    if (data.status === 'success') {
+                        showAdminToast(data.message || 'Saved successfully.', 'success');
+                        closeUserModal();
+                        loadOverview();
+                        if (role === 'student') loadStudents();
+                        else loadTeachers();
+                    } else {
+                        showAdminToast(data.message || 'Save failed', 'error');
+                    }
+                })
+                .catch(err => showAdminToast(err.message || 'Network error', 'error'));
+        }
+
+        function openDeleteConfirmModal(role, id, name) {
+            if (!id || id <= 0) {
+                showAdminToast('Invalid user id.', 'error');
+                return;
+            }
+            pendingDelete = { role, id, name: name || 'this user' };
+            document.getElementById('delete-confirm-name').textContent = pendingDelete.name;
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('delete-confirm-submit').focus();
+        }
+
+        function closeDeleteConfirmModal() {
+            pendingDelete = null;
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function deleteUser(role, id, name) {
+            openDeleteConfirmModal(role, id, name);
+        }
+
+        function executeDeleteUser() {
+            if (!pendingDelete) return;
+            const { role, id } = pendingDelete;
+            const submitBtn = document.getElementById('delete-confirm-submit');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Deleting...';
+
+            const fd = new FormData();
+            fd.append('user_id', String(id));
+            fd.append('role', role);
+            fetch('../backend/admin_api.php?action=delete_user', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(res => res.text())
+                .then(text => {
+                    let data;
+                    try { data = JSON.parse(text); } catch (e) { throw new Error('Invalid server response'); }
+                    closeDeleteConfirmModal();
+                    if (data.status === 'success') {
+                        showAdminToast(data.message || 'User deleted.', 'success');
+                        loadOverview();
+                        if (role === 'student') loadStudents();
+                        else loadTeachers();
+                    } else {
+                        showAdminToast(data.message || 'Delete failed', 'error');
+                    }
+                })
+                .catch(err => {
+                    closeDeleteConfirmModal();
+                    showAdminToast(err.message || 'Network error', 'error');
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Yes, delete';
+                });
+        }
+
+        document.getElementById('uf-photo')?.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                document.getElementById('uf-photo-preview').innerHTML = `<img src="${ev.target.result}" class="w-full h-full object-cover" alt="">`;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function exportCsv() {
+            const faculty = document.getElementById('filter-faculty').value;
+            const program = document.getElementById('filter-program').value.trim();
+            const search = document.getElementById('filter-search').value.trim();
+            const params = new URLSearchParams({ action: 'export_csv' });
+            if (faculty) params.set('faculty', faculty);
+            if (program) params.set('program', program);
+            if (search) params.set('search', search);
+            window.location.href = `../backend/admin_api.php?${params.toString()}`;
+        }
+
+        async function logoutAdmin(event) {
+            event.preventDefault();
+            try { await fetch('../backend/verify_email.php?action=logout', { credentials: 'same-origin' }); } catch (e) {}
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

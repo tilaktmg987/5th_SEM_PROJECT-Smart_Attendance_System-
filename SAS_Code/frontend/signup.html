@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>AttendX - Create Account</title>
+    <link rel="stylesheet" href="tailwind.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9f9f9;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: modalFadeIn 0.3s ease;
+        }
+        .modal {
+            background: #ffffff;
+            border: 1px solid #cfc4c5;
+            border-radius: 4px;
+            width: 90%;
+            max-width: 440px;
+            padding: 3rem 2.5rem;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex items-center justify-center font-body-md antialiased">
+    <main class="w-full max-w-[640px] px-margin-mobile md:px-0 py-8">
+        <div class="mb-stack-lg text-center">
+            <h1 class="font-headline-lg text-headline-lg text-primary tracking-tighter mb-2">AttendX</h1>
+            <p class="font-label-md text-label-md text-secondary uppercase tracking-[0.2em]">Academic Portal</p>
+        </div>
+
+        <div class="bg-surface border border-outline-variant p-stack-lg md:p-[48px] rounded-none">
+            <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-stack-lg">
+                <!-- Role Selection -->
+                <div class="space-y-stack-sm">
+                    <label class="block font-label-md text-label-md text-on-background">Account Role</label>
+                    <div class="flex gap-4">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="role" value="student" required checked onchange="toggleRoleFields()" class="sr-only peer">
+                            <span class="block text-center border border-outline-variant py-2.5 font-label-md text-label-md text-secondary peer-checked:bg-primary peer-checked:border-primary peer-checked:text-on-primary transition-all duration-200">Student</span>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="role" value="teacher" required onchange="toggleRoleFields()" class="sr-only peer">
+                            <span class="block text-center border border-outline-variant py-2.5 font-label-md text-label-md text-secondary peer-checked:bg-primary peer-checked:border-primary peer-checked:text-on-primary transition-all duration-200">Teacher</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md">
+                    <!-- Full Name -->
+                    <div class="space-y-stack-sm">
+                        <label class="block font-label-md text-label-md text-on-background" for="fullname">Full Name</label>
+                        <input type="text" id="fullname" placeholder="John Doe" required autocomplete="name" class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                    </div>
+
+                    <!-- Username -->
+                    <div class="space-y-stack-sm">
+                        <label class="block font-label-md text-label-md text-on-background" for="username">Username</label>
+                        <input type="text" id="username" placeholder="johndoe123" required autocomplete="username" class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                    </div>
+
+                    <!-- Email Address -->
+                    <div class="space-y-stack-sm md:col-span-2">
+                        <label class="block font-label-md text-label-md text-on-background" for="email">Email Address</label>
+                        <div class="flex gap-3">
+                            <input type="email" id="email" placeholder="john@college.edu" required autocomplete="email" class="flex-grow h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                            <button type="button" id="btnVerify" class="border border-primary text-primary px-6 h-[48px] font-label-md text-label-md uppercase tracking-wider hover:bg-primary hover:text-on-primary transition-all duration-200 shrink-0" onclick="verifyEmail()">Verify</button>
+                        </div>
+                        <p class="font-label-sm text-label-sm text-secondary mt-1">Click Verify, then enter the 6-digit code shown.</p>
+                        <input type="text" id="email_verify_code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit verification code" autocomplete="one-time-code" class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none mt-2">
+                    </div>
+
+                    <!-- Phone Number -->
+                    <div class="space-y-stack-sm">
+                        <label class="block font-label-md text-label-md text-on-background" for="phone">Phone Number</label>
+                        <input type="tel" id="phone" placeholder="+977 555 000 0000" required autocomplete="tel" class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                    </div>
+
+                    <!-- Date of Birth -->
+                    <div class="space-y-stack-sm">
+                        <label class="block font-label-md text-label-md text-on-background" for="dob">Date of Birth</label>
+                        <input type="date" id="dob" required class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none text-primary">
+                    </div>
+
+                    <!-- Gender Selection -->
+                    <div class="space-y-stack-sm md:col-span-2">
+                        <label class="block font-label-md text-label-md text-on-background">Gender</label>
+                        <div class="flex gap-3">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="gender" value="male" required class="sr-only peer">
+                                <span class="block text-center border border-outline-variant py-2.5 font-label-md text-label-md text-secondary peer-checked:bg-primary peer-checked:border-primary peer-checked:text-on-primary transition-all duration-200">Male</span>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="gender" value="female" required class="sr-only peer">
+                                <span class="block text-center border border-outline-variant py-2.5 font-label-md text-label-md text-secondary peer-checked:bg-primary peer-checked:border-primary peer-checked:text-on-primary transition-all duration-200">Female</span>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="gender" value="other" required class="sr-only peer">
+                                <span class="block text-center border border-outline-variant py-2.5 font-label-md text-label-md text-secondary peer-checked:bg-primary peer-checked:border-primary peer-checked:text-on-primary transition-all duration-200">Other</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Faculty selection -->
+                    <div class="space-y-stack-sm" id="faculty-group">
+                        <label class="block font-label-md text-label-md text-on-background" for="faculty">Faculty</label>
+                        <select id="faculty" onchange="updatePrograms()" required class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                            <option value="" disabled selected>Select Faculty</option>
+                            <option value="cs">Science & Technology</option>
+                            <option value="bus">Business</option>
+                            <option value="arts">Arts & Humanities</option>
+                            <option value="med">Medicine</option>
+                        </select>
+                    </div>
+
+                    <!-- Program selection (Student only) -->
+                    <div class="space-y-stack-sm" id="program-group">
+                        <label class="block font-label-md text-label-md text-on-background" for="program">Program</label>
+                        <select id="program" required disabled class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none disabled:opacity-50">
+                            <option value="" disabled selected>Select Faculty First</option>
+                        </select>
+                    </div>
+
+                    <!-- Semester selection (Student only) -->
+                    <div class="space-y-stack-sm" id="semester-group">
+                        <label class="block font-label-md text-label-md text-on-background" for="semester">Semester / Year</label>
+                        <select id="semester" required class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                            <option value="" disabled selected>Select Semester</option>
+                            <option value="1">1st Semester / Year 1</option>
+                            <option value="2">2nd Semester / Year 1</option>
+                            <option value="3">3rd Semester / Year 2</option>
+                            <option value="4">4th Semester / Year 2</option>
+                            <option value="5">5th Semester / Year 3</option>
+                            <option value="6">6th Semester / Year 3</option>
+                            <option value="7">7th Semester / Year 4</option>
+                            <option value="8">8th Semester / Year 4</option>
+                        </select>
+                    </div>
+
+                    <!-- Section selection (Student only) -->
+                    <div class="space-y-stack-sm" id="section-group">
+                        <label class="block font-label-md text-label-md text-on-background" for="section">Section</label>
+                        <select id="section" required class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                            <option value="" disabled selected>Select Section</option>
+                            <option value="A">Section A</option>
+                            <option value="B">Section B</option>
+                            <option value="C">Section C</option>
+                            <option value="D">Section D</option>
+                        </select>
+                    </div>
+
+                    <!-- Profile Photo -->
+                    <div class="space-y-stack-sm md:col-span-2">
+                        <label class="block font-label-md text-label-md text-on-background" for="profile_photo">Profile Photo</label>
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div id="photo-preview" class="w-20 h-20 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden shrink-0">
+                                <span class="material-symbols-outlined text-secondary text-3xl">person</span>
+                            </div>
+                            <div class="flex-grow w-full">
+                                <input type="file" id="profile_photo" name="profile_photo" accept="image/jpeg,image/png,image/webp" class="w-full text-sm text-secondary file:mr-4 file:py-2 file:px-4 file:border file:border-outline-variant file:bg-white file:text-primary file:text-xs file:font-bold file:uppercase file:tracking-wider hover:file:bg-surface-container-low">
+                                <p class="font-label-sm text-label-sm text-secondary mt-1">Optional. JPG, PNG, or WebP — max 2MB.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="space-y-stack-sm">
+                        <label class="block font-label-md text-label-md text-on-background" for="password">Password</label>
+                        <input type="password" id="password" placeholder="Create password" required autocomplete="new-password" class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="space-y-stack-sm">
+                        <label class="block font-label-md text-label-md text-on-background" for="confirm_password">Confirm Password</label>
+                        <input type="password" id="confirm_password" placeholder="Confirm password" required autocomplete="new-password" class="w-full h-[48px] bg-transparent border border-outline-variant focus:border-primary focus:ring-0 transition-colors px-4 font-body-md text-body-md outline-none">
+                    </div>
+                </div>
+
+                <!-- Terms -->
+                <label class="flex items-start gap-2.5 font-label-md text-label-md text-secondary cursor-pointer select-none">
+                    <input type="checkbox" id="terms" required class="mt-0.5 border-outline-variant focus:ring-0 text-primary rounded-none">
+                    <span>I agree to the <a href="#" class="text-primary font-bold hover:underline">Terms &amp; Conditions</a> and Privacy Policy</span>
+                </label>
+
+                <!-- Register Submit -->
+                <div class="pt-stack-sm">
+                    <button type="submit" class="w-full h-[56px] bg-primary text-on-primary font-label-md text-label-md uppercase tracking-widest hover:opacity-90 active:scale-[0.98] transition-all duration-200">
+                        Register &amp; Create Account
+                    </button>
+                </div>
+            </form>
+
+            <div class="flex flex-col items-center space-y-4 pt-4 mt-stack-md border-t border-outline-variant">
+                <div class="flex items-center space-x-2">
+                    <span class="font-label-md text-label-md text-secondary">Already have an account?</span>
+                    <a href="login.html" class="font-label-md text-label-md text-primary font-bold hover:underline transition-colors">Sign In</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-stack-lg text-center">
+            <p class="font-label-sm text-label-sm text-outline uppercase tracking-wider">
+                © 2026 AttendX Inc. Secure Academic Environment
+            </p>
+        </div>
+    </main>
+
+    <div class="fixed top-0 left-0 w-full h-1 bg-primary"></div>
+    <div class="fixed bottom-0 right-0 p-8 opacity-5 select-none pointer-events-none">
+        <span class="font-display-lg text-display-lg text-primary rotate-90 block origin-bottom-right">AX-26</span>
+    </div>
+
+    <!-- Alert Modal -->
+    <div id="customAlert" class="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div id="alertIcon" style="font-size: 3rem; margin-bottom: 1rem; display: inline-block;">⚠️</div>
+            <h2 id="alertTitle" style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; color: #000000;">Attention</h2>
+            <p id="alertMessage" style="color: #555555; font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.5rem;">Something went wrong.</p>
+            <button type="button" class="w-full h-[48px] bg-primary text-on-primary font-label-md text-label-md uppercase tracking-widest hover:opacity-90 active:scale-[0.98] transition-all duration-200" onclick="closeAlert()">Acknowledge</button>
+        </div>
+    </div>
+
+    <script>
+        let alertCallback = null;
+
+        function showCustomAlert(title, message, iconType = 'warning', callback = null) {
+            const overlay = document.getElementById('customAlert');
+            const titleEl = document.getElementById('alertTitle');
+            const msgEl = document.getElementById('alertMessage');
+            const iconEl = document.getElementById('alertIcon');
+            
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            alertCallback = callback;
+            
+            const icons = {
+                warning: '⚠️',
+                error: '❌',
+                success: '✅',
+                info: 'ℹ️'
+            };
+            iconEl.textContent = icons[iconType] || '⚠️';
+            
+            overlay.style.display = 'flex';
+        }
+
+        function closeAlert() {
+            document.getElementById('customAlert').style.display = 'none';
+            if (alertCallback) {
+                alertCallback();
+                alertCallback = null;
+            }
+        }
+
+        async function verifyEmail() {
+            const emailInput = document.getElementById('email');
+            const email = emailInput.value.trim();
+            const btnVerify = document.getElementById('btnVerify');
+            
+            if (!email) {
+                showCustomAlert("Missing Email", "Please enter your email address to receive a verification code.", "warning");
+                return;
+            }
+            
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showCustomAlert("Invalid Email", "Please enter a valid email address format (e.g., user@college.edu).", "warning");
+                return;
+            }
+            
+            const originalText = btnVerify.textContent;
+            try {
+                btnVerify.disabled = true;
+                btnVerify.textContent = "Verifying...";
+                
+                const formData = new FormData();
+                formData.append('email', email);
+                
+                const response = await fetch('../backend/verify_email.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                let result;
+                try {
+                    result = await response.json();
+                } catch (e) {
+                    throw new Error("Invalid response format from server.");
+                }
+                
+                if (result.status === 'success') {
+                    showCustomAlert(
+                        "Verification Code", 
+                        "Verification code sent successfully! Your simulated OTP is: " + result.code, 
+                        "success"
+                    );
+                } else {
+                    showCustomAlert("Verification Error", result.message, "error");
+                }
+            } catch (error) {
+                console.error("Verification error:", error);
+                showCustomAlert(
+                    "Network Error", 
+                    "Could not connect to the verification service. Please verify your local Apache/PHP server is running.", 
+                    "error"
+                );
+            } finally {
+                btnVerify.disabled = false;
+                btnVerify.textContent = originalText;
+            }
+        }
+        
+        const programsByFaculty = {
+            "cs": [
+                "BSc. Computer Science",
+                "BSc. Information Technology",
+                "Bachelor in Information Technology (BIT)",
+                "BSc. Software Engineering",
+                "Bachelor of Computer Application (BCA)",
+                "BSc. Data Science"
+            ],
+            "bus": [
+                "BBA (Bachelor of Business Administration)",
+                "BSc. Finance",
+                "Bachelor of Commerce",
+                "MBA",
+                "BSc. Accounting"
+            ],
+            "arts": [
+                "BA. English",
+                "BA. Psychology",
+                "BA. Sociology",
+                "BA. History",
+                "BA. Political Science"
+            ],
+            "med": [
+                "MBBS",
+                "BDS (Dentistry)",
+                "BSc. Nursing",
+                "Bachelor of Pharmacy",
+                "BSc. Public Health"
+            ]
+        };
+
+        function updatePrograms() {
+            const facultySelect = document.getElementById("faculty");
+            const programSelect = document.getElementById("program");
+            const selectedFaculty = facultySelect.value;
+
+            programSelect.innerHTML = '<option value="" disabled selected>Select Program</option>';
+
+            if (selectedFaculty && programsByFaculty[selectedFaculty]) {
+                const programs = programsByFaculty[selectedFaculty];
+                programs.forEach(prog => {
+                    const option = document.createElement("option");
+                    option.value = prog.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                    option.textContent = prog;
+                    programSelect.appendChild(option);
+                });
+                programSelect.disabled = false;
+            } else {
+                programSelect.disabled = true;
+            }
+        }
+
+        function toggleRoleFields() {
+            const role = document.querySelector('input[name="role"]:checked').value;
+            const programGroup = document.getElementById('program-group');
+            const semesterGroup = document.getElementById('semester-group');
+            const sectionGroup = document.getElementById('section-group');
+            const facultyGroup = document.getElementById('faculty-group');
+            
+            const programSelect = document.getElementById('program');
+            const semesterSelect = document.getElementById('semester');
+            const sectionSelect = document.getElementById('section');
+            
+            if (role === 'teacher') {
+                programGroup.style.display = 'none';
+                semesterGroup.style.display = 'none';
+                sectionGroup.style.display = 'none';
+                facultyGroup.classList.add('md:col-span-2');
+                
+                programSelect.removeAttribute('required');
+                semesterSelect.removeAttribute('required');
+                sectionSelect.removeAttribute('required');
+            } else {
+                programGroup.style.display = 'block';
+                semesterGroup.style.display = 'block';
+                sectionGroup.style.display = 'block';
+                facultyGroup.classList.remove('md:col-span-2');
+                
+                programSelect.setAttribute('required', 'true');
+                semesterSelect.setAttribute('required', 'true');
+                sectionSelect.setAttribute('required', 'true');
+            }
+        }
+
+        async function handleSignup(event) {
+            event.preventDefault();
+            
+            const submitBtn = event.target.querySelector('button[type="submit"]');
+            const originalBtnText = submitBtn.textContent;
+            
+            const role = document.querySelector('input[name="role"]:checked').value;
+            const fullname = document.getElementById("fullname").value.trim();
+            const username = document.getElementById("username").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const phone = document.getElementById("phone").value.trim();
+            const dob = document.getElementById("dob").value;
+            const genderOption = document.querySelector('input[name="gender"]:checked');
+            const gender = genderOption ? genderOption.value : '';
+            const faculty = document.getElementById("faculty").value;
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirm_password").value;
+            
+            if (password !== confirmPassword) {
+                showCustomAlert("Validation Mismatch", "The passwords you entered do not match. Please verify and try again.", "warning");
+                return;
+            }
+            
+            if (password.length < 6) {
+                showCustomAlert("Weak Password", "For security reasons, your password must be at least 6 characters long.", "warning");
+                return;
+            }
+            
+            const usernameRegex = /^[a-zA-Z0-9_]{3,}$/;
+            if (!usernameRegex.test(username)) {
+                showCustomAlert("Invalid Username", "Username must be at least 3 characters long and contain only letters, numbers, or underscores (no spaces or special symbols).", "warning");
+                return;
+            }
+            
+            const nameParts = fullname.split(/\s+/);
+            if (nameParts.length < 2 || nameParts[0].length < 2 || nameParts[1].length < 2) {
+                showCustomAlert("Invalid Name Format", "Please enter your full first and last name (e.g., John Doe). Each part must be at least 2 characters.", "warning");
+                return;
+            }
+            
+            const phoneRegex = /^\+?[0-9\s\-()]{7,18}$/;
+            if (!phoneRegex.test(phone)) {
+                showCustomAlert("Invalid Phone", "Please enter a valid phone number (minimum 7 digits).", "warning");
+                return;
+            }
+            
+            if (!dob) {
+                showCustomAlert("Missing Field", "Please select your Date of Birth.", "warning");
+                return;
+            }
+            const dobDate = new Date(dob);
+            const today = new Date();
+            if (dobDate >= today) {
+                showCustomAlert("Invalid Date", "Date of Birth cannot be today or in the future.", "warning");
+                return;
+            }
+            
+            const age = today.getFullYear() - dobDate.getFullYear();
+            if (role === 'student' && age < 15) {
+                showCustomAlert("Age Restriction", "Students must be at least 15 years old to register.", "warning");
+                return;
+            }
+            if (role === 'teacher' && age < 20) {
+                showCustomAlert("Age Restriction", "Teachers must be at least 20 years old to register.", "warning");
+                return;
+            }
+            
+            if (!faculty) {
+                showCustomAlert("Missing Selection", "Please select a Faculty to associate with.", "warning");
+                return;
+            }
+
+            const emailVerifyCode = document.getElementById('email_verify_code')?.value.trim() || '';
+            if (!/^\d{6}$/.test(emailVerifyCode)) {
+                showCustomAlert("Email Not Verified", "Please click Verify on your email and enter the 6-digit code.", "warning");
+                return;
+            }
+            
+            let program = "";
+            let semester = "";
+            let section = "";
+            
+            if (role === 'student') {
+                program = document.getElementById("program").value;
+                semester = document.getElementById("semester").value;
+                section = document.getElementById("section").value.trim();
+                
+                if (!program) {
+                    showCustomAlert("Missing Selection", "Please select your academic program.", "warning");
+                    return;
+                }
+                if (!semester) {
+                    showCustomAlert("Missing Selection", "Please select your current semester / year.", "warning");
+                    return;
+                }
+                if (!section) {
+                    showCustomAlert("Missing Field", "Please specify your classroom section.", "warning");
+                    return;
+                }
+            }
+            
+            const formData = new FormData();
+            formData.append('role', role);
+            formData.append('fullname', fullname);
+            formData.append('username', username);
+            formData.append('email', email);
+            formData.append('email_verify_code', emailVerifyCode);
+            formData.append('phone', phone);
+            formData.append('dob', dob);
+            formData.append('gender', gender);
+            formData.append('faculty', faculty);
+            
+            if (role === 'student') {
+                formData.append('program', program);
+                formData.append('semester', semester);
+                formData.append('section', section);
+            }
+            
+            formData.append('password', password);
+
+            const photoInput = document.getElementById('profile_photo');
+            if (photoInput?.files?.[0]) {
+                formData.append('profile_photo', photoInput.files[0]);
+            }
+            
+            try {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Registering...";
+                
+                const response = await fetch('../backend/register.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                let result;
+                try {
+                    result = await response.json();
+                } catch (e) {
+                    throw new Error("Invalid response format from server.");
+                }
+                
+                if (result.status === 'success') {
+                    showCustomAlert("Registration Success!", result.message, "success", () => {
+                        window.location.href = 'login.html';
+                    });
+                } else {
+                    showCustomAlert("Registration Error", result.message, "error");
+                }
+            } catch (error) {
+                console.error("Signup error:", error);
+                showCustomAlert(
+                    "Network Error", 
+                    "Could not connect to the database/backend server. Please verify your local Apache/PHP server and MySQL database are running and configured properly.", 
+                    "error"
+                );
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalBtnText;
+            }
+        }
+
+        document.getElementById('profile_photo')?.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('photo-preview');
+            if (!file || !preview) return;
+            if (file.size > 2 * 1024 * 1024) {
+                showCustomAlert('File Too Large', 'Profile photo must be under 2MB.', 'warning');
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                preview.innerHTML = `<img src="${ev.target.result}" alt="Preview" class="w-full h-full object-cover">`;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.addEventListener('DOMContentLoaded', toggleRoleFields);
+    </script>
+</body>
+</html>

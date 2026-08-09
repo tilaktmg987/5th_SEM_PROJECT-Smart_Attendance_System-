@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>AttendX | Student Dashboard</title>
+    <link rel="stylesheet" href="tailwind.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Modal popup layout styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal {
+            background: #ffffff;
+            border: 1px solid #cfc4c5;
+            border-radius: 4px;
+            width: 90%;
+            max-width: 500px;
+            padding: 2.5rem;
+            position: relative;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.1);
+        }
+        .close-modal {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: none;
+            border: none;
+            color: #5e5e5e;
+            font-size: 1.8rem;
+            cursor: pointer;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .close-modal:hover {
+            color: #000000;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-outline-variant sticky top-0 z-40">
+        <div class="max-w-container-max-width mx-auto flex justify-between items-center px-6 md:px-margin-desktop py-4 w-full">
+            <div class="text-xl font-bold text-black tracking-tight cursor-pointer" onclick="switchTab('dashboard')">AttendX</div>
+            <nav class="hidden md:flex gap-8 items-center">
+                <a id="nav-dashboard" class="text-[10px] uppercase tracking-widest font-bold text-primary border-b-2 border-primary pb-1 cursor-pointer" onclick="switchTab('dashboard')">DASHBOARD</a>
+                <a id="nav-reports" class="text-[10px] uppercase tracking-widest font-medium text-secondary hover:text-primary transition-colors cursor-pointer" onclick="switchTab('reports')">REPORTS</a>
+                <a id="nav-classes" class="text-[10px] uppercase tracking-widest font-medium text-secondary hover:text-primary transition-colors cursor-pointer" onclick="switchTab('classes')">CLASSES</a>
+            </nav>
+            <div class="flex items-center gap-4">
+                <a class="text-[10px] uppercase tracking-widest font-medium text-secondary hover:text-primary transition-colors cursor-pointer" onclick="logoutStudent(event)">LOGOUT</a>
+                <div id="header-profile-wrap" class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-surface-container-low border border-outline-variant" style="border-radius: 50%; width: 32px; height: 32px;">
+                    <span class="material-symbols-outlined text-secondary text-base" id="header-profile-fallback">person</span>
+                    <img alt="User profile" class="w-full h-full object-cover hidden" id="header-profile-img" style="display: none;"/>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-container-max-width mx-auto px-6 md:px-margin-desktop py-8 w-full flex-grow flex flex-col">
+        
+        <!-- DASHBOARD TAB SECTION -->
+        <div id="dashboard-view" class="space-y-6">
+            <div id="dashboard-error-banner" class="hidden text-sm text-red-800 bg-red-50 border border-red-200 rounded px-4 py-3" role="alert"></div>
+            <!-- Welcome Header -->
+            <section>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-6 mb-4">
+                    <div id="dashboard-profile-photo" class="w-16 h-16 rounded-full border border-outline-variant bg-surface-container-low flex items-center justify-center overflow-hidden shrink-0" style="border-radius: 50%; width: 64px; height: 64px;">
+                        <span class="material-symbols-outlined text-secondary text-3xl" id="dashboard-profile-fallback">person</span>
+                        <img alt="Profile" class="w-full h-full object-cover hidden" id="dashboard-profile-img" style="display: none;"/>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-primary tracking-tight">Welcome back, <span id="student-name">Alex</span>.</h1>
+                        <p class="text-sm text-secondary mt-1" id="student-profile-email"></p>
+                        <p class="text-xs text-secondary mt-1" id="student-class-details">Loading your class registration...</p>
+                    </div>
+                </div>
+                <p class="text-sm text-secondary mt-1" id="classes-remaining-hint">You have remaining classes today. Don't forget to mark your attendance.</p>
+                
+                <!-- Warning Banner -->
+                <div id="warning-banner" class="hidden mt-4 p-4 border border-red-200 bg-red-50 text-red-800 rounded">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[24px]">warning</span>
+                        <div class="text-xs">
+                            <strong class="font-bold block">Critical Attendance Warning</strong>
+                            <span>Your overall attendance is currently at <strong id="warning-pct" class="text-red-700">0%</strong>, below the 75% threshold.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Bento Grid -->
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+                <!-- Left Side: Dynamic Attendance Cards -->
+                <div class="lg:col-span-2 flex flex-col gap-6" id="active-sessions-list">
+                    <!-- Fallback/Empty State Card styled exactly to layout when inactive -->
+                    <div id="no-sessions-msg" class="border border-outline-variant bg-white p-8 rounded-none flex flex-col justify-between h-full min-h-[300px]">
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="material-symbols-outlined text-primary text-xl">qr_code_scanner</span>
+                                <h2 class="font-bold text-lg text-primary">Mark Attendance</h2>
+                            </div>
+                            <p class="text-sm text-secondary">
+                                No active classes right now. When your instructors start sessions, they will appear here.
+                            </p>
+                        </div>
+                        <div class="mt-6 space-y-4">
+                            <div class="flex gap-2.5 opacity-40">
+                                <input class="w-10 h-12 border border-outline-variant text-center bg-transparent outline-none rounded-none" disabled type="text" placeholder="-">
+                                <input class="w-10 h-12 border border-outline-variant text-center bg-transparent outline-none rounded-none" disabled type="text" placeholder="-">
+                                <input class="w-10 h-12 border border-outline-variant text-center bg-transparent outline-none rounded-none" disabled type="text" placeholder="-">
+                                <input class="w-10 h-12 border border-outline-variant text-center bg-transparent outline-none rounded-none" disabled type="text" placeholder="-">
+                                <input class="w-10 h-12 border border-outline-variant text-center bg-transparent outline-none rounded-none" disabled type="text" placeholder="-">
+                                <input class="w-10 h-12 border border-outline-variant text-center bg-transparent outline-none rounded-none" disabled type="text" placeholder="-">
+                            </div>
+                            <button class="bg-primary text-on-primary opacity-50 px-6 py-2.5 text-xs font-bold uppercase tracking-wider rounded-none cursor-not-allowed" disabled>Verify Presence</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Stats Panel -->
+                <div class="lg:col-span-1 flex flex-col gap-6">
+                    <!-- Card 1: Current Attendance -->
+                    <div class="border border-outline-variant bg-white p-6 rounded-none flex flex-col justify-between h-[155px]">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-secondary block">Current Attendance</span>
+                            <div class="text-4xl font-extrabold text-primary mt-2 flex items-baseline gap-1">
+                                <span id="overall-attendance-pct">0</span><span class="text-2xl font-semibold text-secondary">%</span>
+                            </div>
+                        </div>
+                        <!-- Thick Progress Bar -->
+                        <div class="w-full bg-gray-100 h-2 rounded-none overflow-hidden mt-4 border border-outline-variant">
+                            <div id="overall-attendance-bar" class="h-full bg-primary" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Classes Attended -->
+                    <div class="border border-outline-variant bg-white p-6 rounded-none flex flex-col justify-between h-[155px]">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-secondary block">Classes Attended</span>
+                            <div class="text-4xl font-extrabold text-primary mt-2 flex items-baseline gap-1">
+                                <span id="attended-count-val">0</span><span class="text-xl font-semibold text-secondary"> / <span id="total-count-val">0</span></span>
+                            </div>
+                        </div>
+                        <p id="attendance-status-label" class="text-xs italic text-secondary mt-4">Above department threshold</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Subject-wise Progress -->
+            <section class="grid grid-cols-1 gap-6" id="subject-progress-container">
+                <div class="bg-white border border-outline-variant p-6 rounded-none">
+                    <span class="text-xs font-bold uppercase tracking-widest text-secondary block mb-4">Subject Progress</span>
+                    <div class="text-center text-secondary py-8 italic text-sm">Loading academic progress...</div>
+                </div>
+            </section>
+
+            <!-- Recent Activity -->
+            <section class="bg-white border border-outline-variant p-6 md:p-8 rounded-none">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-bold text-primary">Recent Activity</h2>
+                    <button class="text-xs font-bold uppercase tracking-widest text-primary border-b border-primary hover:text-secondary hover:border-secondary transition-all" onclick="switchTab('reports')">View All History</button>
+                </div>
+                <div class="divide-y divide-outline-variant" id="recent-list">
+                    <div class="text-center text-secondary py-8 italic text-sm">No recent records found.</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- REPORTS TAB SECTION -->
+        <div id="reports-view" class="space-y-6 hidden">
+            <!-- Title Header -->
+            <div class="flex justify-between items-end flex-wrap gap-4 pb-4 border-b border-outline-variant">
+                <div>
+                    <h1 class="text-2xl font-bold text-black tracking-tight">Attendance Report</h1>
+                    <p class="text-xs text-secondary mt-1">Comprehensive overview of your academic participation for the Fall 2026 Semester.</p>
+                </div>
+                <button onclick="downloadReport()" class="bg-black text-white py-2.5 px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 hover:opacity-90 active:scale-[0.98] transition-all rounded-none">
+                    <span class="material-symbols-outlined text-sm">download</span> Download Report
+                </button>
+            </div>
+
+            <!-- Stats grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="border border-outline-variant bg-white p-5 rounded-none flex flex-col justify-between h-[100px]">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-secondary block">TOTAL CLASSES</span>
+                    <div class="text-3xl font-extrabold text-black leading-none" id="report-total-classes">0</div>
+                </div>
+                <div class="border border-outline-variant bg-white p-5 rounded-none flex flex-col justify-between h-[100px]">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-secondary block">CLASSES ATTENDED</span>
+                    <div class="text-3xl font-extrabold text-black leading-none" id="report-classes-attended">0</div>
+                </div>
+                <!-- Black background overall percentage card -->
+                <div class="border border-black bg-black p-5 rounded-none text-white flex flex-col justify-between h-[100px]">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-white/70 block">OVERALL PERCENTAGE</span>
+                    <div class="text-3xl font-extrabold text-white leading-none" id="report-overall-pct">0%</div>
+                </div>
+                <!-- Status block -->
+                <div class="border border-outline-variant bg-white p-5 rounded-none flex flex-col justify-between h-[100px]">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-secondary block">STATUS</span>
+                    <div class="flex items-center gap-2">
+                        <span id="report-status-dot" class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+                        <span id="report-status-label" class="text-base font-bold text-black">Good Standing</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters Toolbar -->
+            <div class="border border-outline-variant bg-[#f9f9f9] p-4 rounded-none flex flex-col md:flex-row gap-4 items-center w-full">
+                <div class="relative flex-grow w-full md:w-auto">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-base">search</span>
+                    <input type="text" id="report-search" oninput="onReportFilterChange()" placeholder="Search by subject or date..." class="w-full bg-white border border-outline-variant pl-9 pr-4 py-2 text-xs rounded-none outline-none focus:border-primary focus:ring-0">
+                </div>
+                <div class="w-full md:w-48">
+                    <select id="report-subject-select" onchange="onReportFilterChange()" class="w-full bg-white border border-outline-variant px-3 py-2 text-xs rounded-none outline-none focus:border-primary focus:ring-0">
+                        <option value="all">All Subjects</option>
+                    </select>
+                </div>
+                <div class="w-full md:w-48">
+                    <select id="report-timeframe-select" onchange="onReportFilterChange()" class="w-full bg-white border border-outline-variant px-3 py-2 text-xs rounded-none outline-none focus:border-primary focus:ring-0">
+                        <option value="30">Last 30 Days</option>
+                        <option value="all">All Time</option>
+                        <option value="7">Last 7 Days</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="border border-outline-variant rounded-none overflow-hidden bg-white">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#f2f2f2] border-b border-outline-variant">
+                            <th class="px-6 py-3.5 font-bold uppercase tracking-wider text-secondary">DATE</th>
+                            <th class="px-6 py-3.5 font-bold uppercase tracking-wider text-secondary">SUBJECT</th>
+                            <th class="px-6 py-3.5 font-bold uppercase tracking-wider text-secondary">TIME</th>
+                            <th class="px-6 py-3.5 font-bold uppercase tracking-wider text-secondary text-right">STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reports-table-body" class="divide-y divide-outline-variant">
+                        <!-- Dynamic rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table Pagination -->
+            <div class="flex justify-between items-center text-xs text-secondary mt-4">
+                <span id="report-pagination-info" class="text-secondary font-medium">Showing 0-0 of 0 records</span>
+                <div class="flex gap-2">
+                    <button id="report-prev-btn" onclick="onReportPageChange(-1)" class="border border-outline-variant bg-white text-black px-4 py-2 hover:bg-gray-100 transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-none">Previous</button>
+                    <button id="report-next-btn" onclick="onReportPageChange(1)" class="bg-black text-white px-4 py-2 hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-none">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLASSES TAB SECTION -->
+        <div id="classes-view" class="space-y-6 hidden">
+            <!-- Accent Title -->
+            <div class="border-l-[3px] border-black pl-3.5 mb-6">
+                <h1 class="text-[22px] font-bold text-black tracking-tight leading-none">My Enrolled Classes</h1>
+                <p class="text-xs text-secondary mt-1.5" id="classes-academic-info">Academic Year 2026-27 • Semester II</p>
+            </div>
+
+            <!-- Alert / Up Next Banner -->
+            <div class="bg-black text-white p-5 mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 rounded-none border border-black relative overflow-hidden" id="up-next-banner">
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 flex items-center justify-center border border-zinc-800 bg-transparent rounded-none">
+                        <span class="material-symbols-outlined text-white text-xl">alarm</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] font-bold text-zinc-400 uppercase tracking-widest block">UP NEXT IN 15 MINUTES</span>
+                        <span id="up-next-subject" class="font-bold text-base block mt-0.5 text-white">Software Engineering (CS-401)</span>
+                        <span id="up-next-details" class="text-xs text-zinc-400 block mt-0.5">Lecture Hall 4B • Dr. Sarah Jenkins</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-6 self-end sm:self-center">
+                    <span class="text-xl font-bold text-white mr-4">10:00 AM</span>
+                    <button class="bg-white text-black text-[10px] font-bold uppercase tracking-wider px-4 py-2 border border-white hover:bg-zinc-200 active:scale-[0.98] transition-all rounded-none">
+                        VIEW SYLLABUS
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dynamic Classes Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="classes-grid-container">
+                <!-- Enrolled subject cards -->
+            </div>
+
+            <!-- Bottom Performance Summary -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-12 pt-8 border-t border-outline-variant">
+                <div class="lg:col-span-2">
+                    <h3 class="text-base font-bold text-black">Academic Performance</h3>
+                    <p class="text-xs text-secondary mt-2 leading-relaxed">
+                        Your current attendance average across all enrolled subjects is <strong id="academic-performance-avg" class="text-black font-bold">0%</strong>. Regular attendance is highly correlated with academic success. Make sure to keep up your attendance threshold.
+                    </p>
+                </div>
+                <div class="lg:col-span-1 border border-outline-variant bg-[#f9f9f9] p-6 rounded-none">
+                    <h4 class="text-[10px] font-bold uppercase tracking-widest text-secondary mb-4">QUICK STATS</h4>
+                    <div class="grid grid-cols-2 gap-y-4 gap-x-2">
+                        <div>
+                            <span class="text-[9px] text-secondary font-semibold uppercase block">Total Classes</span>
+                            <strong class="text-3xl font-extrabold text-black block mt-1" id="quick-total-classes">0</strong>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-secondary font-semibold uppercase block">Late Marks</span>
+                            <strong class="text-3xl font-extrabold text-black block mt-1" id="quick-late-marks">0</strong>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-secondary font-semibold uppercase block">Credits Earned</span>
+                            <strong class="text-3xl font-extrabold text-black block mt-1">18</strong>
+                        </div>
+                        <div>
+                            <span class="text-[9px] text-secondary font-semibold uppercase block">GPA Predictor</span>
+                            <strong class="text-3xl font-extrabold text-black block mt-1">3.8</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Subfooter Section -->
+    <section class="max-w-container-max-width mx-auto px-6 md:px-margin-desktop py-4 w-full flex flex-col sm:flex-row justify-between items-center gap-2 border-t border-outline-variant text-[10px] uppercase font-bold tracking-wider text-secondary mt-12 bg-white">
+        <div>■ PORTAL VERSION 4.2.0-ALPHA</div>
+        <div class="flex gap-4">
+            <a href="#" class="hover:text-primary transition-colors">Syllabus Directory</a>
+            <a href="#" class="hover:text-primary transition-colors">Academic Calendar</a>
+            <a href="#" class="hover:text-primary transition-colors">Support</a>
+        </div>
+    </section>
+
+    <footer class="py-4 border-t border-outline-variant bg-white text-center">
+        <p class="text-[10px] text-secondary uppercase tracking-wider">&copy; 2026 AttendX. All rights reserved.</p>
+    </footer>
+
+    <!-- My Record Modal -->
+    <div class="modal-overlay" id="record-modal">
+        <div class="modal">
+            <button class="close-modal" onclick="closeModal()">×</button>
+            <h2 class="text-base font-bold text-primary mb-4">My Attendance Record</h2>
+            <div class="border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-2 rounded-sm mb-6 text-sm">
+                <div class="flex justify-between py-1.5 border-b border-outline-variant">
+                    <span class="text-secondary font-medium">Student Name</span>
+                    <span class="text-primary font-bold" id="modal-student-name">Student Name</span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-outline-variant">
+                    <span class="text-secondary font-medium">Active Subject</span>
+                    <span class="text-primary font-bold" id="modal-subject">Session Not Started</span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-outline-variant">
+                    <span class="text-secondary font-medium">Status</span>
+                    <span id="modal-current-status"><span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 font-semibold rounded-sm text-xs">Waiting</span></span>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-outline-variant">
+                    <span class="text-secondary font-medium">Marked At</span>
+                    <span class="text-primary font-mono" id="modal-marked-time">Not Marked Yet</span>
+                </div>
+                <div class="flex justify-between py-1.5">
+                    <span class="text-secondary font-medium">Total Attendance</span>
+                    <span class="text-primary font-bold" id="modal-total-present">0 / 0 Classes</span>
+                </div>
+            </div>
+            <button type="button" class="w-full py-3 bg-primary text-on-primary text-xs font-bold uppercase tracking-widest hover:opacity-90 transition-opacity" onclick="closeModal()">Close Window</button>
+        </div>
+    </div>
+
+    <!-- Legacy DOM Anchors for Javascript Compatibility (Hidden) -->
+    <div class="hidden" aria-hidden="true">
+        <div id="session-status"></div>
+        <div id="present-count-val"></div>
+        <div id="present-pct-val"></div>
+        <div id="global-timer"></div>
+        <div id="sidebar-student-name"></div>
+        <div id="sidebar-student-class"></div>
+        <div id="header-student-name"></div>
+        <div id="header-student-role"></div>
+    </div>
+
+    <script src="curriculum-data.js"></script>
+    <script>
+        const sessionTimers = new Map();
+        let lastRenderedSessionIds = '';
+        let studentProfile = null;
+        let attendanceLogs = [];
+        let reportCurrentPage = 1;
+        const reportRowsPerPage = 5;
+
+        // Custom curriculum helper functions to map subjects
+        function programToSlug(name) {
+            return String(name || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '');
+        }
+
+        function normalizeProgramSlug(slug) {
+            return String(slug || '').trim().replace(/^_+|_+$/g, '');
+        }
+
+        function resolveCurriculumForProgram(programSlug) {
+            const slug = normalizeProgramSlug(programSlug);
+            return (
+                window.AttendXCurriculum?.subjectsByProgramAndSemester[slug]
+                || window.AttendXCurriculum?.subjectsByProgramAndSemester[programSlug]
+                || window.AttendXCurriculum?.subjectsByProgram[slug]
+                || window.AttendXCurriculum?.subjectsByProgram[programSlug]
+                || null
+            );
+        }
+
+        function getSubjectsForProgramAndSemester(programSlug, semester) {
+            const bySemester = resolveCurriculumForProgram(programSlug);
+            if (bySemester && typeof bySemester === 'object' && !Array.isArray(bySemester)) {
+                const sem = String(semester || '').trim();
+                if (sem && bySemester[sem]) {
+                    return bySemester[sem];
+                }
+                return Object.values(bySemester).flat();
+            }
+            if (Array.isArray(bySemester)) {
+                return bySemester;
+            }
+            const slug = normalizeProgramSlug(programSlug);
+            return window.AttendXCurriculum?.subjectsByProgram[slug] || window.AttendXCurriculum?.subjectsByProgram[programSlug] || [];
+        }
+
+        // Mock helpers for consistent classes data
+        const mockProfessors = [
+            "Dr. Sarah Jenkins",
+            "Prof. Michael Chen",
+            "Dr. Elena Rodriguez",
+            "Prof. Alan Smith",
+            "Dr. Robert Sterling",
+            "Prof. Jessica Taylor"
+        ];
+
+        const mockTimes = [
+            "Mon / Wed • 10:00 AM",
+            "Tue / Thu • 01:30 PM",
+            "Mon / Fri • 08:00 AM",
+            "Wednesday • 02:00 PM",
+            "Mon / Wed • 11:30 AM",
+            "Tue / Thu • 09:00 AM"
+        ];
+
+        function getMockProfessor(subjectName) {
+            let hash = 0;
+            for (let i = 0; i < subjectName.length; i++) {
+                hash = subjectName.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const idx = Math.abs(hash) % mockProfessors.length;
+            return mockProfessors[idx];
+        }
+
+        function getMockTime(subjectName) {
+            let hash = 0;
+            for (let i = 0; i < subjectName.length; i++) {
+                hash = subjectName.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const idx = Math.abs(hash) % mockTimes.length;
+            return mockTimes[idx];
+        }
+
+        function getStudentInitials(name) {
+            const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+            if (parts.length === 0) return '?';
+            if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        function getSubjectIcon(subjectName) {
+            const name = subjectName.toLowerCase();
+            if (name.includes("programming") || name.includes("java") || name.includes(" c ") || name.includes("software") || name.includes("web") || name.includes("technology") || name.includes("computer")) {
+                return "computer";
+            }
+            if (name.includes("digital") || name.includes("logic") || name.includes("microprocessor") || name.includes("architecture") || name.includes("hardware") || name.includes("network")) {
+                return "memory";
+            }
+            if (name.includes("math") || name.includes("calculus") || name.includes("probability") || name.includes("statistics") || name.includes("numerical") || name.includes("analysis")) {
+                return "functions";
+            }
+            if (name.includes("database") || name.includes("dbms") || name.includes("data")) {
+                return "database";
+            }
+            return "menu_book";
+        }
+
+        function getSubjectCodeAndName(subjectStr) {
+            const cleanSub = String(subjectStr || '').trim();
+            const codesMap = {
+                "Software Engineering": "CS-401",
+                "Digital Logic": "EE-205",
+                "Mathematics III": "MA-302",
+                "Database Systems": "CS-403",
+                "Database Management System": "CS-403",
+                "Data Structures and Algorithms": "CS-301",
+                "Probability and Statistics": "MTH-302",
+                "Object Oriented Programming in Java": "CS-302",
+                "System Analysis and Design": "CS-304",
+                "C Programming": "CS-201",
+                "Computer Fundamentals and Applications": "CS-101",
+                "Microprocessor and Computer Architecture": "EE-202",
+                "Society and Technology": "HU-101"
+            };
+
+            if (codesMap[cleanSub]) {
+                return { code: codesMap[cleanSub], name: cleanSub };
+            }
+
+            const parts = cleanSub.split(':');
+            if (parts.length > 1) {
+                return {
+                    code: parts[0].trim(),
+                    name: parts.slice(1).join(':').trim()
+                };
+            }
+            const initials = cleanSub.split(' ').map(w => w[0]).join('').toUpperCase().substring(0, 3);
+            return {
+                code: initials + "-301",
+                name: cleanSub
+            };
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['dashboard', 'reports', 'classes'];
+            tabs.forEach(t => {
+                const link = document.getElementById(`nav-${t}`);
+                const view = document.getElementById(`${t}-view`);
+                if (t === tabName) {
+                    link.className = "text-[10px] uppercase tracking-widest font-bold text-primary border-b-2 border-primary pb-1 cursor-pointer";
+                    view.classList.remove('hidden');
+                } else {
+                    link.className = "text-[10px] uppercase tracking-widest font-medium text-secondary hover:text-primary transition-colors cursor-pointer";
+                    view.classList.add('hidden');
+                }
+            });
+            if (studentProfile) {
+                loadDashboard();
+            }
+        }
+
+        function startTimer(duration, display, onComplete, showHours = false) {
+            if (!display) return null;
+            let timer = duration;
+
+            function updateDisplay() {
+                if (timer < 0) timer = 0;
+                if (showHours) {
+                    const h = Math.floor(timer / 3600);
+                    const m = Math.floor((timer % 3600) / 60);
+                    const s = Math.floor(timer % 60);
+                    const hh = String(h).padStart(2, '0');
+                    const mm = String(m).padStart(2, '0');
+                    const ss = String(s).padStart(2, '0');
+                    display.textContent = `${hh}:${mm}:${ss}`;
+                } else {
+                    const m = Math.floor(timer / 60);
+                    const s = Math.floor(timer % 60);
+                    const mm = String(m).padStart(2, '0');
+                    const ss = String(s).padStart(2, '0');
+                    display.textContent = `${mm}:${ss}`;
+                }
+            }
+
+            updateDisplay();
+
+            let interval = setInterval(function () {
+                if (--timer < 0) {
+                    timer = 0;
+                    clearInterval(interval);
+                    updateDisplay();
+                    if (onComplete) onComplete();
+                } else {
+                    updateDisplay();
+                }
+            }, 1000);
+
+            return interval;
+        }
+
+        function clearSessionTimers() {
+            sessionTimers.forEach((t) => {
+                if (t.otp) clearInterval(t.otp);
+                if (t.class) clearInterval(t.class);
+            });
+            sessionTimers.clear();
+        }
+
+        function bindOtpInputs(cardEl) {
+            const inputs = cardEl.querySelectorAll('.otp-input');
+            inputs.forEach((input, index) => {
+                if (input.dataset.bound) return;
+                input.dataset.bound = '1';
+                input.addEventListener('input', (e) => {
+                    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                    if (e.target.value !== '' && index < inputs.length - 1) inputs[index + 1].focus();
+                });
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && e.target.value === '' && index > 0) inputs[index - 1].focus();
+                });
+                input.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 6);
+                    pasted.split('').forEach((ch, i) => {
+                        if (inputs[i]) {
+                            inputs[i].value = ch;
+                            if (i < inputs.length - 1) inputs[i + 1].focus();
+                        }
+                    });
+                });
+            });
+        }
+
+        function getSessionUiState(session) {
+            if (session.already_marked) return 'marked';
+            if (!session.otp_generated) return 'waiting';
+            if (parseInt(session.remaining_seconds) <= 0) return 'expired';
+            return 'ready';
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str || '';
+            return d.innerHTML;
+        }
+
+        function createSessionCard(session) {
+            const card = document.createElement('div');
+            card.className = 'border border-outline-variant bg-white p-8 rounded-none flex flex-col justify-between h-full min-h-[300px] transition-all duration-300';
+            card.dataset.sessionId = session.id;
+            
+            card.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary text-xl">qr_code_scanner</span>
+                            <h2 class="font-bold text-lg text-primary">Mark Attendance</h2>
+                        </div>
+                        <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm" data-badge>Started</span>
+                    </div>
+                    <p class="text-sm text-secondary leading-relaxed">
+                        Enter the 6-digit OTP provided by your instructor to verify your presence in <strong class="text-primary font-bold">${escapeHtml(session.subject_name)}</strong> (Section ${escapeHtml(session.section)}).
+                    </p>
+                    <div class="flex items-center gap-3 mt-3 mb-2 bg-surface-container-low p-2.5 border border-outline-variant">
+                        <div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-white border border-outline-variant shrink-0">
+                            ${session.teacher_profile_photo_url ? `<img src="../backend/${session.teacher_profile_photo_url}" alt="Instructor" class="w-full h-full object-cover">` : `<span class="text-[10px] font-bold text-primary">${getStudentInitials(session.teacher_name)}</span>`}
+                        </div>
+                        <div>
+                            <div class="text-[9px] font-bold uppercase tracking-widest text-secondary leading-none">Instructor</div>
+                            <div class="text-xs font-semibold text-primary mt-0.5">${escapeHtml(session.teacher_name)}</div>
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-secondary flex justify-between items-center bg-surface-container-low px-3 py-1.5 border border-outline-variant">
+                        <span>OTP validity duration:</span>
+                        <span data-otp-timer class="font-bold text-primary font-mono">—</span>
+                    </div>
+                </div>
+                <form class="session-otp-form mt-6 space-y-4" data-session-id="${session.id}">
+                    <div class="flex gap-2.5 justify-start" data-otp-wrap>
+                        ${[0,1,2,3,4,5].map(() => '<input class="otp-input w-[44px] h-[52px] border border-outline-variant text-center font-bold text-xl bg-transparent outline-none focus:border-primary focus:ring-0 transition-all rounded-none" maxlength="1" type="text" disabled>').join('')}
+                    </div>
+                    <button type="submit" class="session-submit w-full py-3 bg-primary text-on-primary text-xs font-bold uppercase tracking-widest hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-none">
+                        Waiting for OTP...
+                    </button>
+                </form>
+                <div class="session-card-alert mt-4 p-3 text-center font-bold text-xs rounded-none hidden" data-alert></div>
+            `;
+            
+            card.querySelector('.session-otp-form').addEventListener('submit', (e) => handleAttendance(e, session.id));
+            bindOtpInputs(card);
+            updateSessionCard(card, session);
+            return card;
+        }
+
+        function updateSessionCard(card, session) {
+            const state = getSessionUiState(session);
+            const badge = card.querySelector('[data-badge]');
+            const otpWrap = card.querySelector('[data-otp-wrap]');
+            const otpInputs = card.querySelectorAll('.otp-input');
+            const btn = card.querySelector('.session-submit');
+            const otpTimerEl = card.querySelector('[data-otp-timer]');
+
+            badge.className = 'inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm';
+            if (state === 'marked') {
+                badge.className = 'inline-flex items-center px-2 py-0.5 bg-green-50 text-green-700 border border-green-200 text-[10px] font-bold uppercase tracking-wider rounded-sm';
+                badge.textContent = session.marked_status === 'late' ? 'Late' : 'Present';
+            } else if (state === 'waiting') {
+                badge.className = 'inline-flex items-center px-2 py-0.5 bg-yellow-100 text-yellow-700 text-[10px] font-bold uppercase tracking-wider rounded-sm';
+                badge.textContent = 'Active';
+            } else if (state === 'expired') {
+                badge.className = 'inline-flex items-center px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wider rounded-sm';
+                badge.textContent = 'Expired';
+            } else {
+                badge.className = 'inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider rounded-sm';
+                badge.textContent = 'OTP Live';
+            }
+
+            if (state === 'marked') {
+                otpWrap.style.opacity = '0.5';
+                otpWrap.style.pointerEvents = 'none';
+                otpInputs.forEach(i => { i.disabled = true; i.value = ''; i.style.borderColor = '#cfc4c5'; });
+                btn.disabled = true;
+                btn.textContent = 'Attendance Marked' + (session.marked_time ? ' at ' + session.marked_time : '');
+                otpTimerEl.textContent = 'Verified';
+            } else if (state === 'waiting') {
+                otpWrap.style.opacity = '0.5';
+                otpWrap.style.pointerEvents = 'none';
+                otpInputs.forEach(i => { i.disabled = true; i.value = ''; i.style.borderColor = '#cfc4c5'; });
+                btn.disabled = true;
+                btn.textContent = 'Waiting for OTP...';
+                otpTimerEl.textContent = 'Pending Generation';
+            } else if (state === 'expired') {
+                otpWrap.style.opacity = '0.5';
+                otpWrap.style.pointerEvents = 'none';
+                otpInputs.forEach(i => { i.disabled = true; i.value = ''; i.style.borderColor = '#ba1a1a'; });
+                btn.disabled = true;
+                btn.textContent = 'OTP Expired';
+                otpTimerEl.textContent = 'Expired';
+            } else {
+                otpWrap.style.opacity = '1';
+                otpWrap.style.pointerEvents = 'auto';
+                otpInputs.forEach(i => { i.disabled = false; i.style.borderColor = '#7e7576'; });
+                btn.disabled = false;
+                btn.textContent = 'VERIFY PRESENCE';
+                
+                const snap = `${session.id}-${session.otp_generated}-${state}-${session.remaining_seconds}`;
+                if (card.dataset.timerSnap !== snap) {
+                    card.dataset.timerSnap = snap;
+                    const existing = sessionTimers.get(session.id);
+                    if (existing) {
+                        if (existing.otp) clearInterval(existing.otp);
+                    }
+                    if (parseInt(session.remaining_seconds) > 0) {
+                        const otpInterval = startTimer(parseInt(session.remaining_seconds), otpTimerEl, () => loadDashboard());
+                        sessionTimers.set(session.id, { otp: otpInterval });
+                    }
+                }
+            }
+        }
+
+        function syncActiveSessions(sessions) {
+            const container = document.getElementById('active-sessions-list');
+            const noMsg = document.getElementById('no-sessions-msg');
+            const ids = sessions.map(s => s.id).sort((a, b) => a - b).join(',');
+
+            if (sessions.length === 0) {
+                clearSessionTimers();
+                lastRenderedSessionIds = '';
+                container.querySelectorAll('.session-card-wrapper').forEach(el => el.remove());
+                noMsg.classList.remove('hidden');
+                return;
+            }
+            noMsg.classList.add('hidden');
+
+            if (ids !== lastRenderedSessionIds) {
+                const preserved = {};
+                container.querySelectorAll('.otp-input').forEach(input => {
+                    const sid = input.closest('[data-session-id]').dataset.sessionId;
+                    if (!preserved[sid]) preserved[sid] = [];
+                    preserved[sid].push(input.value);
+                });
+                
+                clearSessionTimers();
+                container.querySelectorAll('.session-card-wrapper').forEach(el => el.remove());
+                sessions.forEach(s => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'session-card-wrapper';
+                    const card = createSessionCard(s);
+                    wrapper.appendChild(card);
+                    
+                    if (preserved[s.id]) {
+                        const chars = preserved[s.id];
+                        card.querySelectorAll('.otp-input').forEach((inp, i) => { if (chars[i]) inp.value = chars[i]; });
+                    }
+                    container.appendChild(wrapper);
+                });
+                lastRenderedSessionIds = ids;
+            } else {
+                sessions.forEach(s => {
+                    const card = container.querySelector(`[data-session-id="${s.id}"]`);
+                    if (card) updateSessionCard(card, s);
+                });
+            }
+        }
+
+        function updateTopStats(sessions) {
+            const remainingCount = sessions.filter(s => !s.already_marked).length;
+            const classesHint = document.getElementById('classes-remaining-hint');
+            
+            if (remainingCount > 0) {
+                classesHint.textContent = `You have ${remainingCount} class${remainingCount > 1 ? 'es' : ''} remaining today. Don't forget to mark your attendance.`;
+            } else {
+                classesHint.textContent = "You have no outstanding classes remaining today.";
+            }
+
+            // Fallback bindings for hidden elements to avoid Javascript errors
+            const sessionStatus = document.getElementById('session-status');
+            const globalTimerDisplay = document.getElementById('global-timer');
+            if (sessionStatus && globalTimerDisplay) {
+                if (sessions.length > 0) {
+                    sessionStatus.textContent = 'Active';
+                    globalTimerDisplay.textContent = 'Active Sessions Running';
+                } else {
+                    sessionStatus.textContent = 'Inactive';
+                    globalTimerDisplay.textContent = 'Session not started';
+                }
+            }
+
+            const modalSubject = document.getElementById('modal-subject');
+            const modalStatus = document.getElementById('modal-current-status');
+            if (sessions.length === 0) {
+                modalSubject.textContent = 'Session Not Started';
+                modalStatus.innerHTML = '<span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs rounded-sm font-semibold">No active classes</span>';
+            } else if (sessions.length === 1) {
+                const s = sessions[0];
+                modalSubject.textContent = s.subject_name + ' — ' + s.teacher_name;
+                modalStatus.innerHTML = `<span class="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-sm font-semibold">1 active class</span>`;
+            } else {
+                modalSubject.textContent = sessions.length + ' active classes';
+                modalStatus.innerHTML = `<span class="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-sm font-semibold">${sessions.length} active sessions</span>`;
+            }
+        }
+
+        window.onload = async function () {
+            const profile = await checkProfile();
+            if (!profile) return;
+            loadDashboard();
+            setInterval(loadDashboard, 3000);
+        };
+
+        function applyProfilePhoto(profile) {
+            const url = profile.profile_photo_url ? '../backend/' + profile.profile_photo_url : null;
+            [
+                { img: 'header-profile-img', fallback: 'header-profile-fallback' },
+                { img: 'dashboard-profile-img', fallback: 'dashboard-profile-fallback' }
+            ].forEach(({ img, fallback }) => {
+                const imgEl = document.getElementById(img);
+                const fbEl = document.getElementById(fallback);
+                if (!imgEl) return;
+                if (url) {
+                    imgEl.src = url;
+                    imgEl.style.display = 'block';
+                    imgEl.classList.remove('hidden');
+                    if (fbEl) {
+                        fbEl.style.display = 'none';
+                        fbEl.classList.add('hidden');
+                    }
+                } else {
+                    imgEl.style.display = 'none';
+                    imgEl.classList.add('hidden');
+                    imgEl.removeAttribute('src');
+                    if (fbEl) {
+                        fbEl.style.display = '';
+                        fbEl.classList.remove('hidden');
+                    }
+                }
+            });
+        }
+
+        function redirectToRolePanel(role) {
+            if (role === 'admin') window.location.href = 'admin_panel.html';
+            else if (role === 'teacher') window.location.href = 'teacher_panel.html';
+            else if (role === 'student') window.location.href = 'student_panel.html';
+            else window.location.href = 'login.html';
+        }
+
+        function showDashboardError(message) {
+            const el = document.getElementById('dashboard-error-banner');
+            if (!el) return;
+            el.textContent = message;
+            el.classList.remove('hidden');
+        }
+
+        function checkProfile() {
+            return fetch('../backend/get_profile.php', { credentials: 'same-origin' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'error' || !data.profile) {
+                        window.location.href = 'login.html';
+                        return null;
+                    }
+                    if (data.profile.role !== 'student') {
+                        redirectToRolePanel(data.profile.role);
+                        return null;
+                    }
+                    studentProfile = data.profile;
+
+                    document.getElementById('student-name').innerText = studentProfile.full_name;
+                    document.getElementById('modal-student-name').innerText = studentProfile.full_name;
+                    const emailEl = document.getElementById('student-profile-email');
+                    if (emailEl) emailEl.textContent = studentProfile.email || '';
+
+                    const progLabel = (studentProfile.program || '').replace(/_/g, ' ');
+                    document.getElementById('student-class-details').textContent =
+                        `${progLabel} • Semester ${studentProfile.semester}${studentProfile.section ? ' • Section ' + studentProfile.section : ''}`;
+                    document.getElementById('classes-academic-info').innerText =
+                        `${progLabel.toUpperCase()} • Semester ${studentProfile.semester} • Academic Year 2026-27`;
+
+                    applyProfilePhoto(studentProfile);
+
+                    const curriculumSubjects = getSubjectsForProgramAndSemester(studentProfile.program, studentProfile.semester);
+                    populateReportsSubjectDropdown(curriculumSubjects);
+
+                    return studentProfile;
+                })
+                .catch(err => {
+                    console.error("Profile check error:", err);
+                    window.location.href = 'login.html';
+                    return null;
+                });
+        }
+
+        function populateReportsSubjectDropdown(subjects) {
+            const select = document.getElementById('report-subject-select');
+            if (!select) return;
+            const prevVal = select.value;
+            select.innerHTML = '<option value="all">All Subjects</option>';
+            subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub;
+                opt.textContent = sub;
+                select.appendChild(opt);
+            });
+            select.value = prevVal;
+        }
+
+        function loadDashboard() {
+            fetch('../backend/student_api.php?action=get_student_dashboard', { credentials: 'same-origin' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        document.getElementById('dashboard-error-banner')?.classList.add('hidden');
+                        const attendancePct = data.overall_percentage;
+                        
+                        // Set stats cards values
+                        document.getElementById('overall-attendance-pct').innerText = attendancePct;
+                        document.getElementById('overall-attendance-bar').style.width = attendancePct + '%';
+                        
+                        document.getElementById('attended-count-val').innerText = data.present_count;
+                        document.getElementById('total-count-val').innerText = data.total_scheduled;
+                        
+                        const statusLabel = document.getElementById('attendance-status-label');
+                        if (attendancePct >= 75) {
+                            statusLabel.innerText = "Above department threshold";
+                            statusLabel.className = "text-xs italic text-secondary mt-4";
+                        } else {
+                            statusLabel.innerText = "Below department threshold (75%)";
+                            statusLabel.className = "text-xs italic text-red-600 mt-4";
+                        }
+
+                        // REPORTS View metrics
+                        document.getElementById('report-total-classes').innerText = data.total_scheduled;
+                        document.getElementById('report-classes-attended').innerText = data.present_count;
+                        document.getElementById('report-overall-pct').innerText = `${attendancePct}%`;
+                        
+                        const reportStatusDot = document.getElementById('report-status-dot');
+                        const reportStatusLabel = document.getElementById('report-status-label');
+                        if (attendancePct >= 75) {
+                            reportStatusDot.className = "w-2.5 h-2.5 rounded-full bg-green-500 inline-block";
+                            reportStatusLabel.innerText = "Good Standing";
+                            reportStatusLabel.className = "text-lg font-bold text-primary";
+                        } else {
+                            reportStatusDot.className = "w-2.5 h-2.5 rounded-full bg-red-600 inline-block";
+                            reportStatusLabel.innerText = "Critical Warning";
+                            reportStatusLabel.className = "text-lg font-bold text-red-600";
+                        }
+
+                        // Also set hidden anchors for backwards compatibility
+                        document.getElementById('present-count-val').innerText = `${data.present_count} / ${data.total_scheduled}`;
+                        document.getElementById('present-pct-val').innerText = `${attendancePct}% Attendance`;
+                        document.getElementById('modal-total-present').innerText = `${data.present_count} / ${data.total_scheduled} Classes (${attendancePct}%)`;
+
+                        // Warning banner logic
+                        const warningBanner = document.getElementById('warning-banner');
+                        const warningPct = document.getElementById('warning-pct');
+                        if (attendancePct < 75) {
+                            warningPct.innerText = `${attendancePct}%`;
+                            warningBanner.classList.remove('hidden');
+                        } else {
+                            warningBanner.classList.add('hidden');
+                        }
+
+                        const curriculumSubjects = getSubjectsForProgramAndSemester(studentProfile.program, studentProfile.semester);
+
+                        // Sync Up Next Banner
+                        const activeSessions = data.active_sessions || (data.active_session ? [data.active_session] : []);
+                        const upNextSubject = document.getElementById('up-next-subject');
+                        const upNextDetails = document.getElementById('up-next-details');
+                        
+                        if (activeSessions.length > 0) {
+                            const first = activeSessions[0];
+                            upNextSubject.textContent = `${first.subject_name} (Active)`;
+                            upNextDetails.textContent = `Lecture Hall ${first.section} • ${first.teacher_name}`;
+                        } else if (curriculumSubjects.length > 0) {
+                            const nextSub = curriculumSubjects[0];
+                            upNextSubject.textContent = nextSub;
+                            upNextDetails.textContent = `Lecture Hall 4B • ${getMockProfessor(nextSub)}`;
+                        }
+
+                        // Subject progress bars (Dashboard view)
+                        const subjectProgressContainer = document.getElementById('subject-progress-container');
+                        subjectProgressContainer.innerHTML = '<div class="bg-white border border-outline-variant p-6 rounded-none"><span class="text-xs font-bold uppercase tracking-widest text-secondary block mb-4">Subject Progress</span>';
+                        
+                        if (curriculumSubjects.length === 0) {
+                            subjectProgressContainer.firstChild.innerHTML += `<div class="text-center text-secondary py-8 text-sm italic">No subjects registered.</div>`;
+                        } else {
+                            const gridDiv = document.createElement('div');
+                            gridDiv.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+                            curriculumSubjects.forEach(curSub => {
+                                const stats = data.subject_stats.find(s => 
+                                    s.subject_name.toLowerCase().trim() === curSub.toLowerCase().trim() ||
+                                    s.subject_name.toLowerCase().includes(curSub.toLowerCase()) ||
+                                    curSub.toLowerCase().includes(s.subject_name.toLowerCase())
+                                );
+                                
+                                let percentage = 100;
+                                let present = 0;
+                                let total = 0;
+                                
+                                if (stats) {
+                                    percentage = stats.percentage;
+                                    present = stats.present_sessions;
+                                    total = stats.total_sessions;
+                                }
+
+                                const isCritical = percentage < 75 && total > 0;
+                                
+                                const progEl = document.createElement('div');
+                                progEl.className = 'border border-outline-variant p-4 bg-white rounded-none space-y-2';
+                                progEl.innerHTML = `
+                                    <div class="flex justify-between items-center text-sm font-medium">
+                                        <span class="text-primary font-bold">${escapeHtml(curSub)}</span>
+                                        <span class="text-primary font-bold ${isCritical ? 'text-red-600' : ''}">${percentage}%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-100 h-2 rounded-none overflow-hidden border border-outline-variant">
+                                        <div class="h-full ${isCritical ? 'bg-red-600' : 'bg-primary'}" style="width: ${percentage}%"></div>
+                                    </div>
+                                    <div class="text-secondary text-[10px] text-right italic ${isCritical ? 'text-red-600 font-semibold' : ''}">${present} / ${total} sessions present</div>
+                                `;
+                                gridDiv.appendChild(progEl);
+                            });
+                            subjectProgressContainer.firstChild.appendChild(gridDiv);
+                        }
+                        subjectProgressContainer.innerHTML += '</div>';
+
+                        // CLASSES View Grid cards population
+                        const classesContainer = document.getElementById('classes-grid-container');
+                        classesContainer.innerHTML = '';
+                        curriculumSubjects.forEach(curSub => {
+                            const stats = data.subject_stats.find(s => 
+                                s.subject_name.toLowerCase().trim() === curSub.toLowerCase().trim() ||
+                                s.subject_name.toLowerCase().includes(curSub.toLowerCase()) ||
+                                curSub.toLowerCase().includes(s.subject_name.toLowerCase())
+                            );
+                            
+                            let percentage = 100;
+                            let present = 0;
+                            let total = 0;
+                            
+                            if (stats) {
+                                percentage = stats.percentage;
+                                present = stats.present_sessions;
+                                total = stats.total_sessions;
+                            }
+                            
+                            const info = getSubjectCodeAndName(curSub);
+                            const icon = getSubjectIcon(curSub);
+                            const prof = getMockProfessor(curSub);
+                            const time = getMockTime(curSub);
+                            
+                            const isCritical = percentage < 75 && total > 0;
+                            
+                            const card = document.createElement('div');
+                            card.className = 'border border-outline-variant bg-white p-6 rounded-none flex flex-col justify-between h-full min-h-[295px] transition-all duration-200';
+                            
+                            card.innerHTML = `
+                                <div>
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="text-[10px] font-bold text-secondary uppercase">${escapeHtml(info.code)}</span>
+                                        <span class="material-symbols-outlined text-secondary text-base">${icon}</span>
+                                    </div>
+                                    <h3 class="font-bold text-base text-black leading-tight h-10 overflow-hidden mb-4">${escapeHtml(info.name)}</h3>
+                                    
+                                    <div class="mt-2 space-y-2 text-xs text-secondary">
+                                        <div class="flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-sm text-secondary">person</span>
+                                            <span>${escapeHtml(prof)}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-sm text-secondary">schedule</span>
+                                            <span>${escapeHtml(time)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-6 space-y-3">
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between items-end text-[10px] font-bold uppercase tracking-widest">
+                                            <span class="text-secondary">ATTENDANCE</span>
+                                            <span class="text-lg font-bold ${isCritical ? 'text-[#dc2626]' : 'text-black'}">${percentage}%</span>
+                                        </div>
+                                        <div class="w-full bg-[#e8e8e8] h-[3px] rounded-none overflow-hidden mt-1 border-0">
+                                            <div class="h-full ${isCritical ? 'bg-[#dc2626]' : 'bg-black'}" style="width: ${percentage}%"></div>
+                                        </div>
+                                        <p class="text-[9px] mt-1 ${isCritical ? 'text-[#dc2626] font-semibold' : 'text-secondary'}">
+                                            ${isCritical ? 'Critical: Below 75% threshold' : `${present} of ${total} classes attended`}
+                                        </p>
+                                    </div>
+                                    <button onclick="openModal()" class="border border-black text-black bg-white hover:bg-gray-100 w-full py-2.5 text-[10px] font-bold uppercase tracking-widest rounded-none active:scale-[0.99] transition-all">
+                                        CLASS DETAILS
+                                    </button>
+                                </div>
+                            `;
+                            classesContainer.appendChild(card);
+                        });
+
+                        // Add the dotted empty card at the end of Classes Grid
+                        const placeholderCard = document.createElement('div');
+                        placeholderCard.className = 'border-2 border-dashed border-outline-variant bg-transparent p-6 rounded-none flex items-center justify-center h-full min-h-[285px]';
+                        placeholderCard.innerHTML = `<span class="material-symbols-outlined text-secondary/40 text-2xl">add</span>`;
+                        classesContainer.appendChild(placeholderCard);
+
+                        // Set bottom classes summary values
+                        document.getElementById('academic-performance-avg').innerText = `${attendancePct}%`;
+                        document.getElementById('quick-total-classes').innerText = data.total_scheduled;
+                        
+                        // Count late marks from logs
+                        const lateCount = data.recent_logs.filter(l => l.status === 'late').length;
+                        document.getElementById('quick-late-marks').innerText = lateCount;
+
+                        // Save logs for reports filtering
+                        attendanceLogs = data.recent_logs || [];
+                        renderReportsTable();
+
+                        syncActiveSessions(activeSessions);
+                        updateTopStats(activeSessions);
+                    } else {
+                        const msg = data.message || '';
+                        if (msg.includes('Unauthorized') || msg.includes('session required') || msg.includes('Not authenticated')) {
+                            window.location.href = 'login.html';
+                        } else {
+                            showDashboardError(msg || 'Could not load attendance data. Please refresh.');
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error("Dashboard load error:", err);
+                    showDashboardError('Connection error. Check that the server is running.');
+                });
+        }
+
+        function onReportFilterChange() {
+            reportCurrentPage = 1;
+            renderReportsTable();
+        }
+
+        function onReportPageChange(direction) {
+            reportCurrentPage += direction;
+            renderReportsTable();
+        }
+
+        function renderReportsTable() {
+            const tbody = document.getElementById('reports-table-body');
+            if (!tbody) return;
+
+            const searchVal = document.getElementById('report-search').value.toLowerCase().trim();
+            const subjectVal = document.getElementById('report-subject-select').value;
+            const timeframeVal = document.getElementById('report-timeframe-select').value;
+            
+            // Filter logs
+            let filtered = attendanceLogs.filter(log => {
+                const matchSearch = !searchVal || 
+                    log.subject_name.toLowerCase().includes(searchVal) || 
+                    log.date_formatted.toLowerCase().includes(searchVal);
+                    
+                const matchSubject = subjectVal === 'all' || 
+                    log.subject_name.toLowerCase().trim() === subjectVal.toLowerCase().trim() ||
+                    log.subject_name.toLowerCase().includes(subjectVal.toLowerCase()) ||
+                    subjectVal.toLowerCase().includes(log.subject_name.toLowerCase());
+                    
+                let matchTimeframe = true;
+                if (timeframeVal === '7' || timeframeVal === '30') {
+                    const iso = log.session_date;
+                    if (iso) {
+                        const logDate = new Date(iso + 'T12:00:00');
+                        const diffDays = Math.floor((Date.now() - logDate.getTime()) / (1000 * 60 * 60 * 24));
+                        matchTimeframe = diffDays >= 0 && diffDays <= (timeframeVal === '7' ? 7 : 30);
+                    } else {
+                        matchTimeframe = false;
+                    }
+                }
+                
+                return matchSearch && matchSubject && matchTimeframe;
+            });
+            
+            // Pagination Calculations
+            const totalCount = filtered.length;
+            const maxPage = Math.max(1, Math.ceil(totalCount / reportRowsPerPage));
+            if (reportCurrentPage > maxPage) reportCurrentPage = maxPage;
+            if (reportCurrentPage < 1) reportCurrentPage = 1;
+            
+            const startIdx = (reportCurrentPage - 1) * reportRowsPerPage;
+            const endIdx = Math.min(startIdx + reportRowsPerPage, totalCount);
+            
+            tbody.innerHTML = '';
+            if (totalCount === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center py-12 text-secondary italic">No attendance records found.</td>
+                    </tr>
+                `;
+                document.getElementById('report-pagination-info').textContent = 'Showing 0-0 of 0 records';
+                document.getElementById('report-prev-btn').disabled = true;
+                document.getElementById('report-next-btn').disabled = true;
+                return;
+            }
+            
+            const pageLogs = filtered.slice(startIdx, endIdx);
+            pageLogs.forEach(log => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-[#f9f9f9] border-b border-outline-variant transition-colors duration-150";
+                
+                let statusBg = 'bg-[#e2f6e9] text-[#1b5e20]';
+                let statusLabel = 'Present';
+                
+                if (log.status === 'absent') {
+                    statusBg = 'bg-[#ffebee] text-[#c62828]';
+                    statusLabel = 'Absent';
+                } else if (log.status === 'late') {
+                    statusBg = 'bg-[#fffde7] text-[#f57f17]';
+                    statusLabel = 'Late';
+                } else if (log.status === 'pending') {
+                    statusBg = 'bg-[#e3f2fd] text-[#0d47a1]';
+                    statusLabel = 'Pending';
+                }
+                
+                const timeStr = log.marked_at_display || '—';
+                
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-black">${escapeHtml(log.date_formatted)}</td>
+                    <td class="px-6 py-4 text-black">${escapeHtml(log.subject_name)}</td>
+                    <td class="px-6 py-4 text-secondary font-mono">${escapeHtml(timeStr)}</td>
+                    <td class="px-6 py-4 text-right">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-[9px] font-bold uppercase tracking-wider ${statusBg}">${statusLabel}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('report-pagination-info').textContent = `Showing ${startIdx + 1}-${endIdx} of ${totalCount} records`;
+            document.getElementById('report-prev-btn').disabled = reportCurrentPage === 1;
+            document.getElementById('report-next-btn').disabled = reportCurrentPage === maxPage;
+        }
+
+        function downloadReport() {
+            if (!attendanceLogs || attendanceLogs.length === 0) {
+                alert("No attendance records to export.");
+                return;
+            }
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Date,Subject,Time,Status\n";
+            attendanceLogs.forEach(log => {
+                const timeStr = log.marked_at_display || '—';
+                csvContent += `"${log.date_formatted}","${log.subject_name}","${timeStr}","${log.status.toUpperCase()}"\n`;
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${studentProfile.full_name.replace(/\s+/g, '_')}_Attendance_Report.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function handleAttendance(e, sessionId) {
+            e.preventDefault();
+            const card = document.querySelector(`[data-session-id="${sessionId}"]`);
+            if (!card) return;
+
+            const otpInputs = card.querySelectorAll('.otp-input');
+            let otp = '';
+            otpInputs.forEach(input => otp += input.value);
+            if (otp.length !== 6) return;
+
+            const btn = card.querySelector('.session-submit');
+            const alert = card.querySelector('[data-alert]');
+
+            btn.textContent = 'Verifying...';
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('otp', otp);
+            formData.append('session_id', sessionId);
+
+            fetch('../backend/student_api.php?action=verify_otp', {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert.className = 'session-card-alert bg-green-50 text-green-800 p-3 text-center text-xs font-bold rounded-none show block';
+                        alert.innerHTML = '✅ ' + data.message;
+                        otpInputs.forEach(i => { i.value = ''; });
+                        loadDashboard();
+                        setTimeout(() => { alert.classList.add('hidden'); alert.style.display = 'none'; }, 5000);
+                    } else {
+                        alert.className = 'session-card-alert bg-red-50 text-red-800 p-3 text-center text-xs font-bold rounded-none show block';
+                        alert.innerHTML = '❌ ' + data.message;
+                        btn.textContent = 'VERIFY PRESENCE';
+                        btn.disabled = false;
+                        otpInputs.forEach(i => { i.value = ''; });
+                        otpInputs[0].focus();
+                        if (data.message && (data.message.includes('Unauthorized') || data.message.includes('session required'))) {
+                            setTimeout(() => { window.location.href = 'login.html'; }, 2000);
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('OTP verify error:', err);
+                    alert.className = 'session-card-alert bg-red-50 text-red-800 p-3 text-center text-xs font-bold rounded-none show block';
+                    alert.innerHTML = '❌ Connection error. Please try again.';
+                    btn.textContent = 'VERIFY PRESENCE';
+                    btn.disabled = false;
+                });
+        }
+
+        async function logoutStudent(event) {
+            event.preventDefault();
+            try {
+                const response = await fetch('../backend/verify_email.php?action=logout');
+                const result = await response.json();
+                if (result.status === 'success') {
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                } else {
+                    window.location.href = 'login.html';
+                }
+            } catch (err) {
+                console.error("Logout error:", err);
+                window.location.href = 'login.html';
+            }
+        }
+
+        function openModal() {
+            document.getElementById('record-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('record-modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+</body>
+</html>
